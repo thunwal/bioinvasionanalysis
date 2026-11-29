@@ -10,9 +10,16 @@ The method was published in:
 > a case study of an invasive wild bee species. *Landscape Ecology*, 40(8).
 > [https://doi.org/10.1007/s10980-025-02188-9](https://doi.org/10.1007/s10980-025-02188-9)
 
-Please cite the paper if you use this tool. Version 1.1.0 of this repository is the code used in the paper.
+Please cite the paper if you use this tool. Version 1.1.0 of this repository is the code used in the paper. Methodological changes after version 1.1.0 are:
 
-**Try it in the browser, without installing anything:** https://huggingface.co/spaces/thunwal/bioinvasionanalysis
+- **Bugfix** affecting expansion rates: The code regressed every observation with a running maximum whose value
+  depended on the order of the rows within a year, so results changed with the file order and the pandas version.
+  Now one cumulative maximum per year is regressed, as the methods describe.
+- **Bugfix** affecting the sensitivity analysis: The code used "median ≥ definition", but the actual population
+  delineation applies "median > definition", as the methods describe. Now `>` applies everywhere.
+  This changes the results of 1.6 % of the steps of the sensitivity analysis.
+
+**Try the latest version in the browser, without installing anything:** https://huggingface.co/spaces/thunwal/bioinvasionanalysis
 (the first visit after a quiet period takes about half a minute to start).
 
 ## How it works
@@ -115,6 +122,10 @@ into that folder.
 `python cli.py --help` lists all commands and options. A step is skipped if its inputs and settings have not
 changed; each result folder contains a `manifest.json` stating the settings, input files and code version it was
 made with.
+
+## Ideas for future versions
+
+- Accumulated cost threshold: A path can connect observations several years apart. To run sensitivity analysis and identify a suitable accumulated cost threshold, the accumulated cost of paths should be normalised with the time they span.
 
 ## License
 

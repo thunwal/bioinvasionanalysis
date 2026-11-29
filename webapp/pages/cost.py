@@ -80,11 +80,11 @@ def show_current(_, job):
 @callback(Output("cost-upload-box", "hidden"), Output("cost-result", "children", allow_duplicate=True),
           Input("cost-choice", "value"), State("job", "data"), prevent_initial_call=True)
 def choose(choice, job):
-    if choice != "upload" and choice in jobs.DEMO_SURFACES:
+    if choice in jobs.DEMO_SURFACES:
         path = jobs.DEMO_SURFACES[choice][1]
         jobs.write_config(job, {"cost": {"file": path, "label": choice}})
         return True, ui.messages(describe(path))
-    return False, dash.no_update
+    return choice != "upload", dash.no_update
 
 
 @callback(Output("cost-result", "children", allow_duplicate=True), Input("cost-upload", "contents"),

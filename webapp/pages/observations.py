@@ -51,8 +51,8 @@ layout = html.Div(id="obs-page", children=[
     html.H3("Years to analyse"),
     dcc.Markdown("Empty = from the first to the last year in the data."),
     html.Div(className="row", children=[
-        html.Label("From"), dcc.Input(id="obs-start", type="number", step=1, debounce=True),
-        html.Label("to"), dcc.Input(id="obs-end", type="number", step=1, debounce=True),
+        html.Label("From"), dcc.Input(id="obs-start", type="number", step=1, debounce=True, placeholder="first year"),
+        html.Label("to"), dcc.Input(id="obs-end", type="number", step=1, debounce=True, placeholder="last year"),
         html.Span(id="obs-years-saved")]),
     html.H3("Compute"),
     dcc.Markdown("Prepares the input data by removing observations outside the cost surface or on NoData cells, "

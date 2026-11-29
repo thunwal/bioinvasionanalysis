@@ -1,6 +1,7 @@
 """Interactive Plotly figures of the web app (the static figures of the paper are in bioinvasion/report/figures.py)."""
 import numpy as np
 import plotly.graph_objects as go
+from plotly.subplots import make_subplots
 from matplotlib.colors import to_hex
 
 from bioinvasion.report.figures import GREY, robust_palette
@@ -53,11 +54,13 @@ SENSITIVITY_GRAPH_CONFIG = {"edits": {"shapePosition": True}, "scrollZoom": Fals
 
 def sensitivity_figure(sens, bars=(), title=""):
     """
-    Average expansion rate of robust populations against the threshold, one line per robust definition.
+    Two panels against the threshold, one colour per robust definition (clicking a legend entry toggles both lines):
+    top the average expansion rate of robust populations, bottom the number of robust populations.
     'bars' = draggable vertical bars, a list of (x, label, colour), as layout.shapes[0], [1], ...; e.g. "from" and
-    "to" of the high-resolution range, or the threshold. With SENSITIVITY_GRAPH_CONFIG every shape can be dragged.
+    "to" of the high-resolution range, or the threshold. They span both panels. With SENSITIVITY_GRAPH_CONFIG every
+    shape can be dragged.
     """
-    fig = go.Figure()
+    fig = make_subplots(rows=2, cols=1, shared_xaxes=True, vertical_spacing=0.06, row_heights=[0.62, 0.38])
     rates = sens["avg_rate"].dropna() / 1000
     lo, hi = (float(rates.min()), float(rates.max())) if len(rates) else (0.0, 1.0)
     pad = 0.05 * (hi - lo) or 1.0
@@ -66,23 +69,34 @@ def sensitivity_figure(sens, bars=(), title=""):
     for i, d in enumerate(definitions):
         s = sens[sens["definition_robust"] == d].sort_values("threshold")
         colour = f"hsl({int(250 * i / max(len(definitions) - 1, 1))},70%,45%)"
+        hover = np.column_stack([s["quantile"], s["num_groups"], s["num_groups_robust"]])
         fig.add_trace(go.Scatter(x=s["threshold"], y=s["avg_rate"] / 1000, mode="lines", name=f"> {d:g}",
-                                 line=dict(width=1.2, color=colour, shape="hv"),
-                                 customdata=np.column_stack([s["quantile"], s["num_groups"], s["num_groups_robust"]]),
+                                 legendgroup=str(d), line=dict(width=1.2, color=colour, shape="hv"), customdata=hover,
                                  hovertemplate="threshold %{x:.4g} (Q%{customdata[0]:.3f})<br>%{y:.1f} km/year<br>"
-                                               "%{customdata[2]} robust of %{customdata[1]} populations"))
+                                               "%{customdata[2]} robust of %{customdata[1]} populations"),
+                      row=1, col=1)
+        fig.add_trace(go.Scatter(x=s["threshold"], y=s["num_groups_robust"], mode="lines", name=f"> {d:g}",
+                                 legendgroup=str(d), showlegend=False, line=dict(width=1.2, color=colour, shape="hv"),
+                                 customdata=hover,
+                                 hovertemplate="threshold %{x:.4g} (Q%{customdata[0]:.3f})<br>"
+                                               "%{y} robust of %{customdata[1]} populations"),
+                      row=2, col=1)
     for x, label, colour in bars:
         fig.add_shape(type="line", x0=x, x1=x, y0=0, y1=1, xref="x", yref="paper", line=dict(color=colour, width=3),
                       opacity=1, label=dict(text=label, textposition="end", textangle=0, yanchor="bottom",
                                             font=dict(color=colour)))
     t_min, t_max = float(sens["threshold"].min()), float(sens["threshold"].max())
     x_pad = 0.02 * (t_max - t_min) or 1.0  # bars at the ends of the range stay inside the plot and can be grabbed
-    fig.update_layout(height=360, margin=dict(l=50, r=10, t=40 if title else 25, b=40), template="simple_white",
-                      title=title, xaxis_title="Accumulated cost threshold",
-                      yaxis_title="Avg. expansion rate of robust populations (km/y)",
-                      legend=dict(title="Robust definition:<br>median obs./year"), hovermode="closest", dragmode=False)
+    n_max = sens["num_groups_robust"].max()
+    n_max = float(n_max) if np.isfinite(n_max) and n_max > 0 else 1.0
+    fig.update_layout(height=480, margin=dict(l=50, r=10, t=40 if title else 25, b=40), template="simple_white",
+                      title=title, legend=dict(title="Robust definition:<br>median obs./year"),
+                      hovermode="closest", dragmode=False)
     fig.update_xaxes(range=[t_min - x_pad, t_max + x_pad], fixedrange=True)
-    fig.update_yaxes(range=[lo, hi], fixedrange=True)
+    fig.update_xaxes(title="Accumulated cost threshold", row=2, col=1)
+    fig.update_yaxes(title="Avg. expansion rate of<br>robust populations (km/y)", range=[lo, hi], fixedrange=True,
+                     row=1, col=1)
+    fig.update_yaxes(title="Robust populations", range=[0, n_max * 1.05], fixedrange=True, row=2, col=1)
     return fig
 
 

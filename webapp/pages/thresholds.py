@@ -23,15 +23,15 @@ MAX_FINE_STEPS = 5000
 layout = html.Div(id="thr-page", children=[
     html.H2("3 Parameters"),
     dcc.Markdown("To delineate populations, least-cost paths that exceed an **accumulated cost threshold** are "
-    "removed from the result set. This isolates populations by dispersal cost. Note: a path can connect "
-    "observations several years apart, so the threshold is not a dispersal distance per year. Normalising path costs by "
-    "the time they span is planned for a future version.\n\n"
-    "The spatio-temporal coverage of the resulting populations with observation data is assessed by calculating the median "
-    "observation count per year for each population. Populations with a median above the **robust population definition** "
-    "are classified as robust, indicating high confidence in their existence. Expansion rates are calculated for robust "
-    "populations only. For our own research with *M. sculpturalis*, we used a median of 10."),
+    "removed from the result set. This isolates populations by dispersal cost.\n\n"
+    "The \"quality\" of the resulting populations is assessed based on their spatio-temporal coverage with observation data, "
+    "which is measured as the median observation count per year. Populations with a median above the **robust "
+    "population definition** are classified as **robust**, indicating high confidence in their existence. Expansion rates "
+    "are calculated for robust populations only.\n\n"
+    "The sensitivity analysis below shows how varying the accumulated cost threshold and the robust population definition "
+    "impacts the delineation of populations and expansion rates."),
     html.Div(id="thr-missing"),
-    html.H3("Sensitivity analysis over the full range of possible accumulated cost thresholds"),
+    html.H3("Sensitivity analysis varying accumulated cost threshold and robust population definition"),
     dcc.Markdown(id="thr-coarse-text"),
     dcc.Graph(id="thr-coarse", config=figures.SENSITIVITY_GRAPH_CONFIG),
     html.Div(className="row", children=[
@@ -130,6 +130,8 @@ def sensitivity_figures(coarse, fine, threshold, bars):
           Output("thr-robust", "value"),
           Input("thr-page", "id"), Input("thr-refresh", "data"), State("job", "data"))
 def show_tests(_, __, job):
+    if not has_coarse_test(job):  # nothing to show yet: the hint next to the button says what to do
+        return (None,) + (dash.no_update,) * 9
     try:
         cfg, coarse, fine, chosen = load(job)
     except Exception as e:
