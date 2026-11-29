@@ -6,7 +6,7 @@ up to date and skips stages whose inputs and settings have not changed.
     python cli.py init        <project>      write a commented project.toml template
     python cli.py import      <project>      read the observations (CSV, GPKG or iNaturalist)
     python cli.py paths       <project>      thin the observations, calculate least-cost paths
-    python cli.py sensitivity <project>      sensitivity test: overview + high resolution [--from --to --step]
+    python cli.py sensitivity <project>      sensitivity test: overview; high resolution with --from --to --step
     python cli.py delineate   <project>      populations and expansion rates [--threshold --robust]
     python cli.py report      <project>      figures and tables of the paper [--threshold --robust --compare-threshold]
     python cli.py yearmaps    <project>      one map per year end (PNG) [--threshold --robust]
@@ -22,7 +22,6 @@ import sys
 
 from bioinvasion import pipeline
 from bioinvasion.config import PROJECT_TEMPLATE, load_config
-from bioinvasion.report.insights import fmt
 from bioinvasion.sources.files import InvalidPresenceData
 
 ICONS = {"ok": "✔", "info": "ℹ", "warn": "⚠", "tip": "➜"}
@@ -57,15 +56,11 @@ def cmd_sensitivity(a):
         sys.exit("--from, --to and --step must be given together.")
     cfg = load_config(a.project)
     coarse, fine, chosen = pipeline.sensitivity_test(cfg, a.from_, a.to, a.step)
-    from bioinvasion.report.insights import nearest_definition, stable_ranges
-    d = nearest_definition(fine, cfg.delineation.robust_definition)
-    print(f"\nStable ranges in the high-resolution sensitivity test (robust definition {d:g}, average rate within "
-          f"±{cfg.sensitivity.stable_tolerance:.0%}):")
-    s = cfg.sensitivity
-    for r in stable_ranges(fine, d, s.stable_tolerance, s.max_quantile, s.n_ranges):
-        print(f"  {fmt(r['from'])}–{fmt(r['to'])} (Q{r['q_from']:.3f}–Q{r['q_to']:.3f}): "
-              f"{r['rate_min']:.1f}–{r['rate_max']:.1f} km/year")
-    print("\nNext: choose a threshold, e.g. at the beginning of a stable range, and run "
+    if fine is None:
+        print(f"\nNext: look at {os.path.join(pipeline.current_paths_folder(cfg), 'sensitivity_coarse.csv')}, choose a "
+              f"range and run a high-resolution test: python cli.py sensitivity {a.project} --from <a> --to <b> "
+              "--step <s> (or set [sensitivity] fine_from, fine_to and fine_step).")
+    print("\nThen: choose a threshold and run "
           f"python cli.py report {a.project} --threshold <value>")
 
 

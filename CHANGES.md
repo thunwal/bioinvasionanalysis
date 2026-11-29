@@ -29,8 +29,9 @@ with the published version (details and numbers in [tests/REFERENCE.md](tests/RE
 - **Thresholds are absolute accumulated costs only**; the quantile is reported next to them.
 - **Strict input checks**: CSV (comma or semicolon) or GeoPackage with fixed column names; invalid files are rejected
   with the reason and the affected rows. iNaturalist import with the options research grade / obscured / accuracy.
-- **Sensitivity test**: an overview over all thresholds, then a high-resolution run over a suggested range. The rule behind
-  the suggestion is printed and stored; the range can be set by hand.
+- **Sensitivity test**: an overview over all thresholds, then a high-resolution run over a range the scientist chooses
+  after looking at the overview. An automatically suggested range and automatically detected "stable ranges" were
+  tried and removed: their rules were hard to follow, and the choice is the scientist's.
 - **Code**: the computations (`bioinvasion/core`) no longer read or write files; `bioinvasion/pipeline.py` does all
   file handling. Population grouping and thinning were rewritten to be fast (grouping 30× faster); the test confirms
   identical results.
@@ -46,14 +47,14 @@ with the published version (details and numbers in [tests/REFERENCE.md](tests/RE
 - Results: no changes.
 
 ## Phase 5: web app
-- `python -m webapp` starts a Dash app with four pages: **1 Cost surface** (demo or upload, checked), **2 Observations**
+- `python -m webapp` starts a Dash app with four pages: **1 Cost surface** (demo or upload, checked), **2 Observation data**
   (CSV/GeoPackage upload with the same strict checks, or iNaturalist download; map and observations per year; then
-  "Compute" runs paths and the sensitivity test with a progress bar), **3 Thresholds** (overview and high-resolution
-  sensitivity test with the
-  suggested range and its rule, stable ranges; you set the threshold and robust definition and see the populations
+  "Compute" runs paths and the sensitivity test with a progress bar), **3 Parameters** (overview, in which two draggable
+  bars set the range of the high-resolution sensitivity test; in the high-resolution chart a draggable bar sets the
+  threshold; you set the threshold and robust definition and see the populations
   on a map, the population table and the plain-language checks), **4 Export** (zip as in the CLI, plus `project.toml`).
 - No animation in the web app; it stays a personal script.
-- Limits for the public server: 2 million raster cells, 20,000 observations, 50 MB uploads, two computations at a
+- Limits for the public server: 2 million raster cells, 50,000 observations (iNaturalist queries with more are refused before the download), 50 MB uploads, two computations at a
   time, sessions deleted after 24 hours.
 - Tested end to end in a headless browser (`tests/e2e_webapp.py`), with the development server and with gunicorn.
 - Results: no changes.

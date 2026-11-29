@@ -42,12 +42,26 @@ def observations_per_year(points):
     return fig
 
 
-def sensitivity_figure(sens, threshold=None, shade=None, ranges=(), title=""):
+BAR_COLOUR = "black"
+
+# For the sensitivity figures: no zoom; shapes (only the draggable bars) can be dragged directly, without clicking first.
+SENSITIVITY_GRAPH_CONFIG = {"edits": {"shapePosition": True}, "scrollZoom": False, "doubleClick": False,
+                            "displaylogo": False,
+                            "modeBarButtonsToRemove": ["zoom2d", "pan2d", "select2d", "lasso2d", "zoomIn2d",
+                                                       "zoomOut2d", "autoScale2d", "resetScale2d", "sendDataToCloud"]}
+
+
+def sensitivity_figure(sens, bars=(), title=""):
     """
     Average expansion rate of robust populations against the threshold, one line per robust definition.
-    'shade' = (from, to) of the suggested high-resolution range; 'ranges' = stable ranges (dicts with from/to).
+    'bars' = draggable vertical bars, a list of (x, label, colour), as layout.shapes[0], [1], ...; e.g. "from" and
+    "to" of the high-resolution range, or the threshold. With SENSITIVITY_GRAPH_CONFIG every shape can be dragged.
     """
     fig = go.Figure()
+    rates = sens["avg_rate"].dropna() / 1000
+    lo, hi = (float(rates.min()), float(rates.max())) if len(rates) else (0.0, 1.0)
+    pad = 0.05 * (hi - lo) or 1.0
+    lo, hi = lo - pad, hi + pad
     definitions = sorted(sens["definition_robust"].unique())
     for i, d in enumerate(definitions):
         s = sens[sens["definition_robust"] == d].sort_values("threshold")
@@ -57,17 +71,18 @@ def sensitivity_figure(sens, threshold=None, shade=None, ranges=(), title=""):
                                  customdata=np.column_stack([s["quantile"], s["num_groups"], s["num_groups_robust"]]),
                                  hovertemplate="threshold %{x:.4g} (Q%{customdata[0]:.3f})<br>%{y:.1f} km/year<br>"
                                                "%{customdata[2]} robust of %{customdata[1]} populations"))
-    if shade:
-        fig.add_vrect(x0=shade[0], x1=shade[1], fillcolor="#1565c0", opacity=0.08, line_width=0,
-                      annotation_text="high-resolution range", annotation_position="top left")
-    for r in ranges:
-        fig.add_vrect(x0=r["from"], x1=r["to"], fillcolor="#2e7d32", opacity=0.12, line_width=0)
-    if threshold is not None:
-        fig.add_vline(x=threshold, line_dash="dash", line_color="black", line_width=1)
-    fig.update_layout(height=360, margin=dict(l=50, r=10, t=30 if title else 10, b=40), template="simple_white",
+    for x, label, colour in bars:
+        fig.add_shape(type="line", x0=x, x1=x, y0=0, y1=1, xref="x", yref="paper", line=dict(color=colour, width=3),
+                      opacity=1, label=dict(text=label, textposition="end", textangle=0, yanchor="bottom",
+                                            font=dict(color=colour)))
+    t_min, t_max = float(sens["threshold"].min()), float(sens["threshold"].max())
+    x_pad = 0.02 * (t_max - t_min) or 1.0  # bars at the ends of the range stay inside the plot and can be grabbed
+    fig.update_layout(height=360, margin=dict(l=50, r=10, t=40 if title else 25, b=40), template="simple_white",
                       title=title, xaxis_title="Accumulated cost threshold",
-                      yaxis_title="Average expansion rate of robust populations (km/year)",
-                      legend=dict(title="Robust: median obs./year"), hovermode="closest")
+                      yaxis_title="Avg. expansion rate of robust populations (km/y)",
+                      legend=dict(title="Robust definition:<br>median obs./year"), hovermode="closest", dragmode=False)
+    fig.update_xaxes(range=[t_min - x_pad, t_max + x_pad], fixedrange=True)
+    fig.update_yaxes(range=[lo, hi], fixedrange=True)
     return fig
 
 

@@ -10,10 +10,10 @@ dash.register_page(__name__, path="/export", order=3, name="4 Export", title="Ex
 layout = html.Div(id="exp-page", children=[
     html.H2("4 Export"),
     html.Div(id="exp-current"),
-    dcc.Markdown("The zip file contains: populations and paths (GeoPackage), expansion rates and cumulative distances "
-                 "(CSV), the sensitivity tests (CSV), the figures and tables of the paper, one map per year end "
-                 "(PNG, without title or source credits), `settings.txt` with all settings and numbers in words "
-                 "(for the methods section), the import report, the manifests, and `project.toml`, with which the "
+    dcc.Markdown("The zip file contains:\n - populations and paths (GeoPackage), \n - expansion rates and cumulative distances "
+                 "(CSV), \n - the sensitivity tests (CSV), \n - the figures and tables, \n - one map per year end (PNG), "
+                 "\n - `settings.txt` with all settings and numbers in words, "
+                 "\n - the import report, \n - the manifests, \n - and `project.toml`, with which the "
                  "analysis can be repeated on your computer (`python cli.py export <folder>`)."),
     html.Button("Create zip file", id="exp-build"),
     html.Div(id="exp-progress"),
@@ -30,7 +30,7 @@ def current(_, job):
         return ui.error(e)
     if "threshold" not in d:
         return ui.error("Please choose a threshold first (page 3, 'Show populations').")
-    return ui.messages([("info", f"Threshold **{d['threshold']:g}**, robust population: median observations per "
+    return ui.messages([("info", f"Your settings: Accumulated cost threshold **{d['threshold']:g}**, robust population definition: median observations per "
                                  f"year above **{d.get('robust_definition', 10):g}**.")])
 
 

@@ -14,10 +14,10 @@ dash.register_page(__name__, path="/", order=0, name="1 Cost surface", title="Co
 
 layout = html.Div(id="cost-page", children=[
     html.H2("1 Cost surface"),
-    dcc.Markdown("The cost surface describes how difficult it is for the species to move through the landscape: "
-                 "the value of a cell is the cost of crossing it. **NoData cells** (e.g. sea) cannot be crossed. "
+    dcc.Markdown("The cost surface, also referred to as resistance surface, represents a landscape as a raster surface, "
+                 "where movement is impeded to varying degrees. Impassable barriers can be encoded as NoData cells. \n\n"
                  "Requirements: GeoTIFF, projected coordinate reference system (metres), square cells, "
-                 f"at most {jobs.MAX_CELLS:,} cells."),
+                 f"at most {jobs.MAX_CELLS:,} cells. Use a projection which minimizes spatial distortion for your area of interest."),
     dcc.RadioItems(id="cost-choice", options=[{"label": label, "value": key}
                                               for key, (label, _) in jobs.DEMO_SURFACES.items()]
                    + [{"label": "Upload my own GeoTIFF", "value": "upload"}]),
@@ -25,7 +25,7 @@ layout = html.Div(id="cost-page", children=[
         id="cost-upload", children=html.Div(["Drop a GeoTIFF here or ", html.A("choose a file")]),
         className="upload", accept=".tif,.tiff", max_size=jobs.MAX_UPLOAD_MB * 1_000_000)),
     html.Div(id="cost-result"),
-    dcc.Link("Next: 2 Observations →", href="/observations", className="next"),
+    dcc.Link("Next: 2 Observation data →", href="/observations", className="next"),
 ])
 
 
@@ -39,7 +39,7 @@ def describe(path):
                              f"on your computer with cli.py.")
         values = r.read(1, masked=True)
         bbox = raster_bbox_4326(r)
-        items = [("ok", f"**{os.path.basename(path)}**: {r.width} × {r.height} cells of {r.res[0]:g} m, "
+        items = [("ok", f"{os.path.basename(path)}: {r.width} × {r.height} cells of {r.res[0]:g} m, "
                         f"{r.crs.to_string()}"),
                  ("info", f"Extent (lon/lat): {bbox[0]:.2f}, {bbox[1]:.2f} to {bbox[2]:.2f}, {bbox[3]:.2f}. "
                           f"Values: {float(values.min()):.4g} to {float(values.max()):.4g}; "

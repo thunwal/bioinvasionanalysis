@@ -110,8 +110,11 @@ def presence_path(cfg):
     return cfg.path(os.path.join("presence", "presence.gpkg"))
 
 
-def import_presence(cfg, log=log, progress=None, force=False):
-    """Stage 1: reads the observations into the standard schema (see bioinvasion/sources/files.py)."""
+def import_presence(cfg, log=log, progress=None, force=False, max_observations=None):
+    """
+    Stage 1: reads the observations into the standard schema (see bioinvasion/sources/files.py).
+    max_observations: iNaturalist only; refuses a query with more observations before downloading (web app limit).
+    """
     out = presence_path(cfg)
     folder = os.path.dirname(out)
     manifest = os.path.join(folder, "manifest.json")
@@ -137,7 +140,8 @@ def import_presence(cfg, log=log, progress=None, force=False):
         with rio.open(cfg.path(cfg.cost.file)) as cost:
             bbox = raster_bbox_4326(cost)
         gdf, report = fetch_inaturalist(d.taxon, bbox, d.research_grade_only, d.include_obscured,
-                                        d.max_positional_accuracy_m, log=log, progress=progress)
+                                        d.max_positional_accuracy_m, max_observations=max_observations,
+                                        log=log, progress=progress)
     os.makedirs(folder, exist_ok=True)
     gdf.to_file(out, layer="presence")
     with open(os.path.join(folder, "import_report.txt"), "w", encoding="utf-8") as f:
@@ -248,9 +252,9 @@ def _run_sensitivity(folder, name, thresholds, robust_definitions, extra, log, p
 
 def sensitivity_test(cfg, fine_from=None, fine_to=None, fine_step=None, log=log, progress=None):
     """
-    Stage 3: sensitivity test overview over the whole range of accumulated costs, then a high-resolution sensitivity test over the
-    suggested range (or the range given here or in [sensitivity]). Returns (coarse, fine, range) with range a dict that
-    includes the rule by which it was chosen.
+    Stage 3: sensitivity test overview over the whole range of accumulated costs, then, if a range is given here or in
+    [sensitivity], a high-resolution sensitivity test over that range. The scientist chooses the range after looking at
+    the overview. Returns (coarse, fine, range); fine and range are None without a range.
     """
     folder = compute_paths(cfg, log)
     costs = load_paths(folder)["paths"]["accumulated_cost"].to_numpy()
@@ -261,13 +265,10 @@ def sensitivity_test(cfg, fine_from=None, fine_to=None, fine_step=None, log=log,
     s = cfg.sensitivity
     if fine_from is None and s.fine_from is not None:
         fine_from, fine_to, fine_step = s.fine_from, s.fine_to, s.fine_step
-    if fine_from is not None:
-        chosen = {"from": float(fine_from), "to": float(fine_to), "step": float(fine_step),
-                  "rule": "Range set by the user."}
-    else:
-        chosen = insights.suggest_fine_range(coarse, costs, cfg.delineation.robust_definition, s)
-    log(f"Sensitivity test: high-resolution range {chosen['from']:g} to {chosen['to']:g} by {chosen['step']:g}. "
-        f"{chosen['rule']}")
+    if fine_from is None:
+        return coarse, None, None
+    chosen = {"from": float(fine_from), "to": float(fine_to), "step": float(fine_step)}
+    log(f"Sensitivity test: high-resolution range {chosen['from']:g} to {chosen['to']:g} by {chosen['step']:g}.")
     n = int(round((chosen["to"] - chosen["from"]) / chosen["step"])) + 1
     fine_thresholds = (chosen["from"] + np.arange(n) * chosen["step"]).round(12)
     name = f"sensitivity__{chosen['from']:g}-{chosen['to']:g}x{chosen['step']:g}"
@@ -379,7 +380,7 @@ def report(cfg, threshold=None, robust_definition=None, compare_threshold=None, 
                          out_dir, compare, compare_label, r.split_at, breakpoints, r.formats, r.dpi)
     checks = insights.delineation_checks(data)
     if data["sensitivity"] is not None:
-        checks += insights.sensitivity_checks(data["sensitivity"], data["threshold"], data["robust_definition"])
+        checks += insights.sensitivity_checks(data["sensitivity"], data["threshold"])
     log(f"Report: saved to '{out_dir}'.")
     return out_dir, text, checks
 
@@ -432,8 +433,6 @@ def settings_text(folder):
             lines.append(f"  {os.path.basename(path).replace('.manifest.json', '.csv')}: {s['steps']} thresholds "
                          f"from {s['thresholds_from']:g} to {s['thresholds_to']:g}, robust definitions "
                          f"{min(s['robust_definitions']):g}-{max(s['robust_definitions']):g}")
-            if "range" in s:
-                lines.append(f"    {s['range']['rule']}")
     lines += ["", f"Code version: {dln['code_version']}; created {dln['created']}"]
     return "\n".join(lines)
 

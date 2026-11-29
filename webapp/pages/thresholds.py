@@ -1,93 +1,163 @@
 """
-Page 3: the scientist chooses the accumulated cost threshold. Shows the sensitivity test overview with the suggested
-high-resolution range (and the rule behind it), the high-resolution run with stable ranges, and the populations
-for the chosen threshold with plain-language checks.
+Page 3: the scientist chooses the accumulated cost threshold. Shows the sensitivity test overview, in which two
+draggable bars set the range of the high-resolution sensitivity test, the high-resolution test (with a draggable
+threshold bar), and
+the populations for the chosen threshold with plain-language checks.
 """
 import os
 
 import dash
+import numpy as np
 import pandas as pd
-from dash import Input, Output, State, callback, dash_table, dcc, html
+from dash import Input, Output, Patch, State, callback, dash_table, dcc, html
 
 from bioinvasion import pipeline
 from bioinvasion.report import insights
 from bioinvasion.report.figures import population_table
 from webapp import figures, jobs, ui
 
-dash.register_page(__name__, path="/thresholds", order=2, name="3 Thresholds", title="Thresholds")
+dash.register_page(__name__, path="/thresholds", order=2, name="3 Parameters", title="Thresholds")
+
+MAX_FINE_STEPS = 5000
 
 layout = html.Div(id="thr-page", children=[
-    html.H2("3 Thresholds"),
-    dcc.Markdown("Paths with an accumulated cost at or above the **threshold** are removed; the remaining paths form "
-                 "the populations. Low thresholds split populations artificially, very high thresholds merge separate "
-                 "introductions. A good threshold lies where the result hardly depends on the exact value "
-                 "(**stable range**, green), typically at its beginning. You decide; the suggestions only help."),
+    html.H2("3 Parameters"),
+    dcc.Markdown("To delineate populations, least-cost paths that exceed an **accumulated cost threshold** are "
+    "removed from the result set. This isolates populations by dispersal cost. Note: a path can connect "
+    "observations several years apart, so the threshold is not a dispersal distance per year. Normalising path costs by "
+    "the time they span is planned for a future version.\n\n"
+    "The spatio-temporal coverage of the resulting populations with observation data is assessed by calculating the median "
+    "observation count per year for each population. Populations with a median above the **robust population definition** "
+    "are classified as robust, indicating high confidence in their existence. Expansion rates are calculated for robust "
+    "populations only. For our own research with *M. sculpturalis*, we used a median of 10."),
     html.Div(id="thr-missing"),
-    html.H3("Overview: all thresholds"),
-    html.Div(id="thr-rule"),
-    dcc.Graph(id="thr-coarse"),
-    html.H3("High resolution"),
+    html.H3("Sensitivity analysis over the full range of possible accumulated cost thresholds"),
+    dcc.Markdown(id="thr-coarse-text"),
+    dcc.Graph(id="thr-coarse", config=figures.SENSITIVITY_GRAPH_CONFIG),
     html.Div(className="row", children=[
-        html.Label("From"), dcc.Input(id="thr-from", type="number"),
-        html.Label("to"), dcc.Input(id="thr-to", type="number"),
+        html.Label("From"), dcc.Input(id="thr-from", type="number", debounce=True),
+        html.Label("to"), dcc.Input(id="thr-to", type="number", debounce=True),
         html.Label("step"), dcc.Input(id="thr-step", type="number"),
-        html.Button("Run high-resolution sensitivity test", id="thr-rerun")]),
+        html.Button("Run for selected range", id="thr-rerun")]),
     html.Div(id="thr-rerun-progress"),
-    dcc.Graph(id="thr-fine"),
-    html.Div(id="thr-ranges"),
-    html.H3("Populations"),
-    dcc.Markdown("Click on a curve to take over its threshold, or type it in."),
-    html.Div(className="row", children=[
-        html.Label("Threshold"), dcc.Input(id="thr-threshold", type="number", debounce=True),
-        html.Label("Robust population: median observations per year above"),
-        dcc.Input(id="thr-robust", type="number", value=10, min=0, debounce=True),
-        html.Button("Show populations", id="thr-apply")]),
+    html.Div(id="thr-fine-box", hidden=True, children=[
+        html.H3("Sensitivity analysis over selected range of accumulated cost thresholds"),
+        dcc.Markdown("Select the accumulated cost threshold to be applied by dragging the black bar, "
+                     "or type the value below. Then click \"Show populations\"."),
+        dcc.Graph(id="thr-fine", config=figures.SENSITIVITY_GRAPH_CONFIG),
+        html.Div(className="row", children=[
+            html.Label("Threshold"), dcc.Input(id="thr-threshold", type="number", debounce=True),
+            html.Label("Robust population: median observations per year above"),
+            dcc.Input(id="thr-robust", type="number", value=10, min=0, debounce=True),
+            html.Button("Show populations", id="thr-apply")])]),
     dcc.Loading(html.Div(id="thr-result")),
     dcc.Store(id="thr-refresh"),
 ])
 
 
 def load(job):
+    """(cfg, coarse, fine, range); fine and range are None before the first high-resolution test."""
     cfg = jobs.config(job)
     folder = pipeline.current_paths_folder(cfg)
     coarse_csv = os.path.join(folder, "sensitivity_coarse.csv")
     if not os.path.exists(coarse_csv):
         raise FileNotFoundError("No sensitivity test yet: import observations and click 'Compute' on page 2.")
     fine, chosen = pipeline.latest_fine_sensitivity(folder)
-    return cfg, folder, pd.read_csv(coarse_csv), fine, chosen
+    return cfg, pd.read_csv(coarse_csv), fine, chosen
 
 
-def range_list(fine, definition, cfg):
-    d = insights.nearest_definition(fine, definition)
-    s = cfg.sensitivity
-    ranges = insights.stable_ranges(fine, d, s.stable_tolerance, s.max_quantile, s.n_ranges)
-    text = (f"Stable ranges in the high-resolution sensitivity test (robust definition {d:g}; average rate within "
-            f"±{cfg.sensitivity.stable_tolerance:.0%}; widest first):  \n" +
-            "  \n".join(f"- {insights.fmt(r['from'])}–{insights.fmt(r['to'])} (Q{r['q_from']:.3f}–Q{r['q_to']:.3f}): "
-                        f"{r['rate_min']:.1f}–{r['rate_max']:.1f} km/year" for r in ranges)) if ranges else \
-        "No stable range found in the high-resolution sensitivity test."
-    return ranges, ui.messages([("tip", text)])
+def coarse_text(folder):
+    """Explanation above the overview, with the step width it was computed in (from its manifest)."""
+    step = pipeline.read_manifest(os.path.join(folder, "sensitivity_coarse.manifest.json"))["settings"]["step"]
+    return (f"This is a coarse analysis in steps of `{step:g}` accumulated cost units. Choose the range for a "
+            "high-resolution sensitivity test by dragging the two bars, or type the values below. Then click "
+            "\"Run for selected range\".")
 
 
-@callback(Output("thr-missing", "children"), Output("thr-rule", "children"), Output("thr-coarse", "figure"),
-          Output("thr-fine", "figure"), Output("thr-ranges", "children"), Output("thr-from", "value"),
+def proposed_step(start, end, cfg):
+    return insights.nice_step((end - start) / cfg.sensitivity.fine_steps) if end > start else None
+
+
+def sensitivity_figures(coarse, fine, threshold, bars):
+    """Overview figure (with the range bars) and high-resolution figure (with the threshold bar; None without a test)."""
+    range_bars = [(x, label, figures.BAR_COLOUR) for x, label in zip(bars, ("from", "to"))]
+    coarse_fig = figures.sensitivity_figure(coarse, bars=range_bars)
+    fine_fig = None
+    if fine is not None:  # without a threshold yet, the bar starts at the left end
+        x = float(fine["threshold"].min()) if threshold is None else threshold
+        fine_fig = figures.sensitivity_figure(fine, bars=[(x, "threshold", figures.BAR_COLOUR)])
+    return coarse_fig, fine_fig
+
+
+@callback(Output("thr-missing", "children"), Output("thr-coarse-text", "children"), Output("thr-coarse", "figure"), Output("thr-fine", "figure"),
+          Output("thr-fine-box", "hidden"), Output("thr-from", "value"),
           Output("thr-to", "value"), Output("thr-step", "value"), Output("thr-threshold", "value"),
           Output("thr-robust", "value"),
           Input("thr-page", "id"), Input("thr-refresh", "data"), State("job", "data"))
 def show_tests(_, __, job):
     try:
-        cfg, folder, coarse, fine, chosen = load(job)
+        cfg, coarse, fine, chosen = load(job)
     except Exception as e:
         return (ui.error(e),) + (dash.no_update,) * 9
+    if chosen:
+        start, end, step = chosen["from"], chosen["to"], chosen["step"]
+    else:  # no range chosen yet: the bars start at the ends of the tested thresholds
+        start, end = float(coarse["threshold"].min()), float(coarse["threshold"].max())
+        step = proposed_step(start, end, cfg)
     robust = cfg.delineation.robust_definition
-    ranges, ranges_box = range_list(fine, robust, cfg)
     threshold = cfg.delineation.threshold
-    if threshold is None and ranges:
-        threshold = ranges[0]["from"]
-    return (None, ui.messages([("info", chosen["rule"])]),
-            figures.sensitivity_figure(coarse, threshold, shade=(chosen["from"], chosen["to"])),
-            figures.sensitivity_figure(fine, threshold, ranges=ranges), ranges_box,
-            chosen["from"], chosen["to"], chosen["step"], threshold, robust)
+    coarse_fig, fine_fig = sensitivity_figures(coarse, fine, threshold, (start, end))
+    text = coarse_text(pipeline.current_paths_folder(cfg))
+    return (None, text, coarse_fig, fine_fig or dash.no_update, fine is None, start, end, step, threshold, robust)
+
+
+def _bar_dragged(relayout, i, old):
+    """
+    x of bar i after a drag ('old' if it was not dragged), or None if no bar was dragged. Plotly cannot restrict a
+    drag to the x direction, so a bar can be tilted or moved up and down; the mean of its two ends is used, and
+    _put_bar puts it upright again.
+    """
+    if not any(k.startswith(f"shapes[{i}].") for k in relayout or {}):
+        return old
+    xs = [relayout[k] for k in (f"shapes[{i}].x0", f"shapes[{i}].x1") if k in relayout]
+    return float(np.mean(xs)) if xs else old
+
+
+def _put_bar(fig, i, x):
+    """Puts bar i of a figure Patch upright at x, across the whole height of the plot."""
+    fig["layout"]["shapes"][i].update(x0=x, x1=x, y0=0, y1=1)
+
+
+@callback(Output("thr-from", "value", allow_duplicate=True), Output("thr-to", "value", allow_duplicate=True),
+          Output("thr-step", "value", allow_duplicate=True), Output("thr-coarse", "figure", allow_duplicate=True),
+          Input("thr-coarse", "relayoutData"), State("thr-from", "value"), State("thr-to", "value"),
+          State("job", "data"), prevent_initial_call=True)
+def bars_moved(relayout, start, end, job):
+    """
+    A range bar was dragged: takes over its position, clamped to the tested thresholds and rounded to 3 significant
+    digits, puts both bars back upright and proposes a step.
+    """
+    moved = [_bar_dragged(relayout, i, old) for i, old in enumerate((start, end))]
+    if moved == [start, end]:
+        return dash.no_update, dash.no_update, dash.no_update, dash.no_update
+    cfg, coarse, _, _ = load(job)
+    lo, hi = float(coarse["threshold"].min()), float(coarse["threshold"].max())
+    start, end = sorted(min(max(float(insights.fmt(x)), lo), hi) for x in moved)
+    fig = Patch()
+    _put_bar(fig, 0, start)
+    _put_bar(fig, 1, end)
+    return start, end, proposed_step(start, end, cfg), fig
+
+
+@callback(Output("thr-coarse", "figure", allow_duplicate=True), Input("thr-from", "value"), Input("thr-to", "value"),
+          prevent_initial_call=True)
+def move_bars(start, end):
+    """Puts the bars at the values in the From and to fields."""
+    fig = Patch()
+    for i, x in enumerate((start, end)):
+        if x is not None:
+            _put_bar(fig, i, x)
+    return fig
 
 
 @callback(Output("thr-refresh", "data"), Input("thr-rerun", "n_clicks"), State("thr-from", "value"),
@@ -98,8 +168,8 @@ def rerun(set_progress, n, start, end, step, job):
     if None in (start, end, step) or step <= 0 or end <= start:
         set_progress(ui.error("Please give from < to and a positive step."))
         return dash.no_update
-    if (end - start) / step > 5000:
-        set_progress(ui.error("More than 5000 steps: please choose a larger step."))
+    if (end - start) / step > MAX_FINE_STEPS:
+        set_progress(ui.error(f"More than {MAX_FINE_STEPS} steps: please choose a larger step."))
         return dash.no_update
     try:
         with jobs.running(job):
@@ -112,6 +182,36 @@ def rerun(set_progress, n, start, end, step, job):
     return n
 
 
+@callback(Output("thr-threshold", "value", allow_duplicate=True), Output("thr-fine", "figure", allow_duplicate=True),
+          Input("thr-fine", "relayoutData"), State("thr-threshold", "value"), State("job", "data"),
+          prevent_initial_call=True)
+def threshold_bar_moved(relayout, threshold, job):
+    """
+    The threshold bar was dragged: takes over the nearest threshold of the high-resolution test (so it stays within
+    the tested range) and puts the bar back upright there.
+    """
+    x = _bar_dragged(relayout, 0, None)
+    if x is None:
+        return dash.no_update, dash.no_update
+    _, _, fine, _ = load(job)
+    tested = fine["threshold"].unique()
+    threshold = round(float(tested[np.argmin(np.abs(tested - x))]), 10)
+    fig = Patch()
+    _put_bar(fig, 0, threshold)
+    return threshold, fig
+
+
+@callback(Output("thr-fine", "figure", allow_duplicate=True), Input("thr-threshold", "value"),
+          State("thr-fine-box", "hidden"), prevent_initial_call=True)
+def move_threshold_bar(threshold, no_fine):
+    """Puts the threshold bar at the value in the Threshold field."""
+    if no_fine or threshold is None:
+        return dash.no_update
+    fig = Patch()
+    _put_bar(fig, 0, threshold)
+    return fig
+
+
 @callback(Output("thr-threshold", "value", allow_duplicate=True), Input("thr-fine", "clickData"),
           Input("thr-coarse", "clickData"), prevent_initial_call=True)
 def take_threshold(fine_click, coarse_click):
@@ -122,28 +222,32 @@ def take_threshold(fine_click, coarse_click):
 @callback(Output("thr-result", "children"), Output("thr-fine", "figure", allow_duplicate=True),
           Output("thr-coarse", "figure", allow_duplicate=True),
           Input("thr-apply", "n_clicks"), State("thr-threshold", "value"), State("thr-robust", "value"),
-          State("job", "data"), prevent_initial_call=True)
-def apply(_, threshold, robust, job):
+          State("thr-from", "value"), State("thr-to", "value"), State("job", "data"), prevent_initial_call=True)
+def apply(_, threshold, robust, start, end, job):
     if threshold is None or robust is None:
         return ui.error("Please set a threshold and a robust population definition."), dash.no_update, dash.no_update
     try:
-        cfg, folder, coarse, fine, chosen = load(job)
+        cfg, coarse, fine, chosen = load(job)
         log = ui.Log()
         delin = pipeline.delineate(cfg, float(threshold), float(robust), log=log)
         data = pipeline.load_delineation(delin)
     except Exception as e:
         return ui.error(e), dash.no_update, dash.no_update
     jobs.write_config(job, {"delineation": {"threshold": float(threshold), "robust_definition": float(robust)}})
-    checks = insights.delineation_checks(data) + insights.sensitivity_checks(fine, float(threshold), float(robust))
-    table = population_table(data["rates"])
-    ranges, _ = range_list(fine, float(robust), cfg)
+    sens = coarse if fine is None else fine
+    checks = insights.delineation_checks(data) + insights.sensitivity_checks(sens, float(threshold))
+    rates = data["rates"]
+    table = population_table(rates[rates["robust"]]).drop(columns="type")
+    table["population"] = table["population"].str.removesuffix(" *")
+    coarse_fig, fine_fig = sensitivity_figures(coarse, fine, float(threshold), (start, end))
     return (ui.flat(html.P(f"Threshold {threshold:g} (Q{data['threshold_quantile']:.3f}): "
                     f"{len(data['paths_grouped'])} of {len(data['paths'])} paths kept."),
              *ui.messages(checks),
              dcc.Graph(figure=figures.populations_map(data)),
              dash_table.DataTable(data=table.to_dict("records"), columns=[{"name": c, "id": c} for c in table.columns],
                                   sort_action="native", page_size=15, style_table={"overflowX": "auto"},
-                                  style_cell={"fontSize": 13, "padding": "3px 8px"}),
+                                  style_cell={"fontSize": 13, "padding": "3px 8px"})
+             if len(table) else html.P("No population is robust at this setting, so there is no table of "
+                                       "expansion rates."),
              dcc.Link("Next: 4 Export →", href="/export", className="next")),
-            figures.sensitivity_figure(fine, float(threshold), ranges=ranges),
-            figures.sensitivity_figure(coarse, float(threshold), shade=(chosen["from"], chosen["to"])))
+            fine_fig or dash.no_update, coarse_fig)

@@ -89,7 +89,7 @@ def fetch_inaturalist(taxon, bbox_4326, research_grade_only=True, include_obscur
 
     total = _get("/v2/observations", {**query, "per_page": 0})["total_results"]
     if max_observations is not None and total > max_observations:
-        raise ValueError(f"The query returns {total} observations, more than the limit of {max_observations}. "
+        raise ValueError(f"The query returns {total:,} observations, more than the limit of {max_observations:,}. "
                          f"Use a smaller cost surface or download the data yourself and upload it as CSV.")
     log(f"Downloading {total} observations of {taxon_name} (iNaturalist taxon {taxon_id}, quality grade "
         f"'{quality_grade}'). This takes about {max(1, round(total / PAGE_SIZE * 2.5 / 60))} min...")

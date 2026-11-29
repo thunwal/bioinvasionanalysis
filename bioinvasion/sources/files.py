@@ -36,7 +36,7 @@ MAX_LISTED = 10
 
 
 class InvalidPresenceData(Exception):
-    """Presence data does not match the specification. The message says why."""
+    """Observation data does not match the specification. The message says why."""
 
 
 def _rows(mask, offset=2):

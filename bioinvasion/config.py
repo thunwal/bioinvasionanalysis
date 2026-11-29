@@ -36,12 +36,8 @@ class SensitivityConfig:
     robust_to: float = 15
     robust_step: float = 1
     coarse_steps: int = 200                 # overview: 0 to the highest accumulated cost in about this many steps
-    fine_steps: int = 1000                  # high resolution: about this many steps in the suggested range
-    stable_tolerance: float = 0.25          # stable range: average rate stays within +/- this share
-    max_quantile: float = 0.995             # thresholds above this quantile of path costs are ignored as extremes
-    n_ranges: int = 3                       # number of widest stable ranges the suggested range covers
-    margin: float = 0.1                     # the suggested range is widened by this share of its width on each side
-    fine_from: float | None = None          # set all three to override the suggested high-resolution range
+    fine_steps: int = 1000                  # web app: the proposed step gives about this many steps in the chosen range
+    fine_from: float | None = None          # set all three to run a high-resolution sensitivity test over this range
     fine_to: float | None = None
     fine_step: float | None = None
 
@@ -167,12 +163,8 @@ robust_from = 5             # robust population definitions tested, as in the pa
 robust_to = 15
 robust_step = 1
 coarse_steps = 200          # overview: 0 to the highest accumulated cost in about this many steps
-fine_steps = 1000           # high resolution: about this many steps in the suggested range
-stable_tolerance = 0.25     # stable range: average expansion rate stays within +/- 25 %
-max_quantile = 0.995        # ignore thresholds above this quantile of path costs (extreme paths)
-n_ranges = 3                # suggested range covers the 3 widest stable ranges ...
-margin = 0.1                # ... widened by 10 % of its width on each side
-# fine_from = 3             # set all three to choose the high-resolution range yourself
+fine_steps = 1000           # web app: the proposed step gives about this many steps in the chosen range
+# fine_from = 3             # high-resolution sensitivity test: look at the overview first, then set all three
 # fine_to = 15
 # fine_step = 0.01
 

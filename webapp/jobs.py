@@ -19,11 +19,11 @@ RUNNING_DIR = os.path.join(JOBS_DIR, "_running")
 JOB_TTL_HOURS = 24
 MAX_UPLOAD_MB = 50
 MAX_CELLS = 2_000_000          # raster cells of an uploaded cost surface
-MAX_OBSERVATIONS = 20_000      # observations after import (also the iNaturalist download limit)
+MAX_OBSERVATIONS = 50_000      # observations after import; iNaturalist queries with more are refused before download
 MAX_RUNNING = 2                # concurrent path and sensitivity test computations on the server
 
 DEMO_SURFACES = {
-    "terrain5km": ("Europe, 5 km cells, based on terrain only (GTOPO30 elevation, costs 1 to 10; demo)",
+    "terrain5km": ("Europe, 5 km cells, based on elevation only (cost: from 1 in the lowlands to 10 in the highlands; for demonstration purposes)",
                    os.path.join(REPO, "data", "cost_surface_gtopo30_esri102031_5km_exp_base1_k9.tif")),
 }
 
@@ -52,6 +52,11 @@ def exists(job):
         return True
     except ValueError:
         return False
+
+
+def delete(job):
+    """Deletes a job folder, so the user can start over."""
+    shutil.rmtree(job_dir(job), ignore_errors=True)
 
 
 def cleanup():

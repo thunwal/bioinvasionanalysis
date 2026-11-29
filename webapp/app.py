@@ -25,7 +25,9 @@ app.layout = html.Div([
         html.H1("Bioinvasion analysis"),
         html.P(["Expansion dynamics of non-native species with sequential least-cost modelling, following ",
                 html.A("Rohrbach et al. (2025)", href="https://doi.org/10.1007/s10980-025-02188-9", target="_blank"),
-                ". Results of a session are kept for 24 hours."]),
+                ". Results of a session are kept for 24 hours. ",
+                html.A("Reset session.", id="reset-session", href="#", title="Delete all files and results of this "
+                       "session and start over")]),
         html.Nav([dcc.Link(page["name"], href=page["relative_path"], className="nav-link")
                   for page in dash.page_registry.values()]),
     ]),
@@ -39,3 +41,12 @@ def ensure_job(_, job):
     if job and jobs.exists(job):
         return dash.no_update
     return jobs.new_job()
+
+
+@dash.callback(Output("url", "href"), Input("reset-session", "n_clicks"), State("job", "data"),
+               prevent_initial_call=True)
+def reset_session(_, job):
+    """Deletes the job folder and reloads the start page; ensure_job then creates a new job."""
+    if jobs.exists(job):
+        jobs.delete(job)
+    return "/"

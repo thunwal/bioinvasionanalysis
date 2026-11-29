@@ -9,17 +9,17 @@ from bioinvasion import pipeline
 from bioinvasion.sources.files import InvalidPresenceData, gpkg_layers
 from webapp import figures, jobs, ui
 
-dash.register_page(__name__, path="/observations", order=1, name="2 Observations", title="Observations")
+dash.register_page(__name__, path="/observations", order=1, name="2 Observation data", title="Observations")
 
-CSV_SPEC = ("**CSV**: UTF-8 (\"CSV UTF-8\" in Excel), comma or semicolon separated. Required columns: `longitude`, "
-            "`latitude` (WGS84 decimal degrees; with semicolons, decimal commas are accepted) and `year` (whole "
-            "number). Optional: `location` (e.g. country; names the populations, e.g. \"France 2008\"), `source`, "
-            "`source_id`. Other columns are ignored.  \n**GeoPackage**: one point layer with a defined coordinate "
-            "reference system and a `year` column; optional `location`, `source`, `source_id`.  \n"
-            "Files that do not meet these rules are rejected with the reason; nothing is guessed or repaired.")
+CSV_SPEC = ("**CSV**: UTF-8 encoded, comma or semicolon separated.\n - Required columns: `longitude`, "
+            "`latitude` (WGS84 decimal degrees) and `year` (integer)\n"
+            "- Optional columns: `location` (e.g. country; used to name the populations, e.g. \"France 2008\"), `source`, "
+            "`source_id`.\n\n **GeoPackage**: one point layer with a defined coordinate "
+            "reference system.\n - Required column: `year` (integer).\n - Optional columns: `location`, `source`, `source_id`.\n\n"
+            "Additional columns or layers are ignored.\n")
 
 layout = html.Div(id="obs-page", children=[
-    html.H2("2 Observations"),
+    html.H2("2 Observation data"),
     dcc.Tabs(id="obs-tabs", value="file", children=[
         dcc.Tab(label="Upload a file", value="file", children=[
             dcc.Markdown(CSV_SPEC),
@@ -42,7 +42,7 @@ layout = html.Div(id="obs-page", children=[
                  "value": "obscured"}]),
             html.Label("Exclude observations with a positional accuracy worse than (m; empty = no limit)"),
             dcc.Input(id="inat-accuracy", type="number", min=1, placeholder="no limit"),
-            html.Button("Download", id="inat-download"),
+            html.Div(html.Button("Download", id="inat-download"), style={"marginTop": "12px"}),
             html.Div(id="inat-progress"),
         ]),
     ]),
@@ -54,13 +54,14 @@ layout = html.Div(id="obs-page", children=[
         html.Label("to"), dcc.Input(id="obs-end", type="number", step=1, debounce=True),
         html.Span(id="obs-years-saved")]),
     html.H3("Compute"),
-    dcc.Markdown("Removes observations outside the cost surface or on NoData cells, keeps the earliest observation "
-                 "per cell, connects each observation to the nearest earlier one by a least-cost path, and runs the "
-                 "sensitivity test (overview over all thresholds, then high resolution over a suggested "
-                 "range). This can take several minutes."),
+    dcc.Markdown("Prepares the input data by removing observations outside the cost surface or on NoData cells, "
+                 "keeping only the earliest observation per cell, and connects each observation to an earlier one by a least-cost path. "
+                 "Then runs a sensitivity analysis for the parameters needed in the next step.\n\n"
+                 "This can take several minutes."),
     html.Button("Compute paths and sensitivity test", id="obs-compute"),
     html.Div(id="obs-compute-progress"),
     html.Div(id="obs-compute-result"),
+    dcc.Location(id="obs-nav", refresh="callback-nav"),  # goes to page 3 when the computation is done
 ])
 
 
@@ -82,7 +83,8 @@ def import_now(job, changes, log=None, progress=None):
     except ValueError as e:
         return ui.error(e)
     try:
-        pipeline.import_presence(cfg, log=log or ui.Log(), progress=progress, force=True)
+        pipeline.import_presence(cfg, log=log or ui.Log(), progress=progress, force=True,
+                                 max_observations=jobs.MAX_OBSERVATIONS)
     except (InvalidPresenceData, ValueError) as e:
         return ui.error(f"Import stopped: {e}")
     n = len(gpd.read_file(pipeline.presence_path(cfg), layer="presence", columns=["year"], ignore_geometry=True))
@@ -94,16 +96,18 @@ def import_now(job, changes, log=None, progress=None):
 
 
 @callback(Output("obs-result", "children", allow_duplicate=True), Output("obs-start", "value"),
-          Output("obs-end", "value"), Input("obs-page", "id"), State("job", "data"),
-          prevent_initial_call="initial_duplicate")
+          Output("obs-end", "value"), Output("obs-tabs", "value"), Output("inat-taxon", "value"),
+          Input("obs-page", "id"), State("job", "data"), prevent_initial_call="initial_duplicate")
 def show_current(_, job):
+    """Shows the current import when the page is opened again, on the tab it came from."""
     try:
         data = jobs.read_settings(job).get("data", {})
         content = show_presence(job) if os.path.exists(os.path.join(jobs.job_dir(job), "presence", "presence.gpkg")) \
             else None
     except Exception:
-        return None, None, None
-    return content, data.get("start_year"), data.get("end_year")
+        return None, None, None, "file", None
+    tab = "inat" if data.get("source") == "inaturalist" else "file"
+    return content, data.get("start_year"), data.get("end_year"), tab, data.get("taxon")
 
 
 @callback(Output("obs-result", "children", allow_duplicate=True), Output("obs-layer-box", "hidden"),
@@ -157,15 +161,18 @@ def years(start, end, job):
     return "Saved." if start or end else ""
 
 
-@callback(Output("obs-compute-result", "children"), Input("obs-compute", "n_clicks"), State("job", "data"),
+@callback(Output("obs-compute-result", "children"), Output("obs-nav", "pathname"),
+          Input("obs-compute", "n_clicks"), State("job", "data"),
           background=True, progress=[Output("obs-compute-progress", "children")],
           running=[(Output("obs-compute", "disabled"), True, False)], prevent_initial_call=True)
 def compute(set_progress, _, job):
     log = ui.Log()
     try:
+        # Checked before the settings: without an import, [data] is incomplete and its validation message misleads.
+        if not os.path.exists(os.path.join(jobs.job_dir(job), "presence", "presence.gpkg")):
+            return ui.error("Please import observations first (upload a file, or enter a taxon and click Download)."), \
+                dash.no_update
         cfg = jobs.config(job)
-        if not os.path.exists(pipeline.presence_path(cfg)):
-            return ui.error("Please import observations first.")
         with jobs.running(job):
             set_progress("Least-cost paths: starting...")
             pipeline.compute_paths(cfg, log=log, progress=lambda i, n: set_progress(
@@ -175,11 +182,12 @@ def compute(set_progress, _, job):
                     set_progress([html.Span(f"Sensitivity test: {i} of {n} thresholds "),
                                   html.Progress(value=str(i), max=str(n))])
 
-            coarse, fine, chosen = pipeline.sensitivity_test(cfg, log=log, progress=report_progress)
+            pipeline.sensitivity_test(cfg, log=log, progress=report_progress)
     except jobs.Busy as e:
-        return ui.error(e)
+        return ui.error(e), dash.no_update
     except Exception as e:
-        return ui.flat(ui.error(f"Computation stopped: {e}"), ui.log_box(log))
+        return ui.flat(ui.error(f"Computation stopped: {e}"), ui.log_box(log)), dash.no_update
     set_progress(None)
-    return ui.flat(ui.messages([("ok", "Least-cost paths and sensitivity test are ready."), ("info", chosen["rule"])]),
-                   ui.log_box(log), dcc.Link("Next: 3 Thresholds →", href="/thresholds", className="next"))
+    return ui.flat(ui.messages([("ok", "Least-cost paths and sensitivity test overview are ready.")]),
+                   ui.log_box(log), dcc.Link("Next: 3 Parameters →", href="/thresholds", className="next")), \
+        "/thresholds"

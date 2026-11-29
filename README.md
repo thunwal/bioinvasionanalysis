@@ -22,8 +22,7 @@ Please cite the paper if you use this tool. Version 1.1.0 of this repository is 
    earliest observation per cost surface cell is kept. Year by year, each observation is connected to the nearest
    observation of an earlier year by the path of least accumulated cost through the cost surface.
 3. **Sensitivity test**: populations are delineated for many accumulated cost thresholds (first an overview over all
-   thresholds, then a high-resolution run over a suggested range), and the resulting expansion rates are compared.
-   Ranges of thresholds in which the rates hardly change ("stable ranges") are highlighted.
+   thresholds, then, over a range you choose, a high-resolution run), and the resulting expansion rates are compared.
 4. **Populations**: you choose the threshold. Paths with an accumulated cost at or above it are removed, as such
    connections are unlikely to result from spread through the landscape. Observations still connected by paths form
    one population. A population is **robust** if the median number of observations per year (years without
@@ -33,9 +32,9 @@ Please cite the paper if you use this tool. Version 1.1.0 of this repository is 
    population's first observation reached so far is determined; the expansion rate is the slope of a linear
    regression of these distances on the year.
 
-The decisions that shape the results (threshold, robust definition, years) are always yours. Where the tool makes a
-suggestion (the high-resolution range of the sensitivity test), it states the rule behind it, and every result
-records the settings it was made with.
+The decisions that shape the results (threshold, robust definition, years, the range of the high-resolution
+sensitivity test) are always yours; the tool makes no suggestions. Every result records the settings it was made
+with.
 
 ## Input data
 
@@ -103,8 +102,10 @@ into that folder.
 1. `python cli.py init ~/projects/myspecies` writes a commented `project.toml`.
 2. Set the observations (`[data]`) and the cost surface (`[cost]`).
 3. `python cli.py sensitivity ~/projects/myspecies` imports the observations, calculates the least-cost paths and
-   runs the sensitivity test. It prints the high-resolution range it chose, the rule it used, and the stable ranges.
-4. Choose the threshold, e.g. at the beginning of a stable range, and run
+   runs the sensitivity test overview. Look at the overview and run a high-resolution
+   test over a range of your choice: add `--from <a> --to <b> --step <s>` (or set `[sensitivity] fine_from`,
+   `fine_to` and `fine_step`).
+4. Choose the threshold and run
    `python cli.py report ~/projects/myspecies --threshold <value>`. Try other values the same way; each gets its own
    folder, and the least-cost paths are reused. Put the final value into `[delineation] threshold`.
 5. `python cli.py export ~/projects/myspecies` writes all results, the year maps and `settings.txt` into one zip file.
