@@ -23,8 +23,10 @@
 
 `webapp/app.py` creates the Dash app; each page in `webapp/pages/` contains its layout and its callbacks, and calls
 only `pipeline` (and `sources` for file checks). A session's state is not kept in memory but in its job folder
-(`webapp/jobs.py`), which is a normal project folder. Long computations (paths, sensitivity tests, iNaturalist download, export)
-run as Dash *background callbacks* in separate processes, with a progress display; they are limited to two at a time.
+(`webapp/jobs.py`), which is a normal project folder. The iNaturalist download and "Compute" (paths and sensitivity test)
+run as tasks (`webapp/tasks.py`): separate processes that write their state to `<job>/tasks/<task>.json`, which the pages
+read every second, so they survive a page reload. The shorter steps of pages 3 and 4 (high-resolution sensitivity
+test, export) run as Dash *background callbacks*. Computations are limited to two at a time on the server.
 Callbacks are plain functions: to debug one, call the pipeline function it uses in a notebook with the job folder
 (`webapp_jobs/<id>`) as project folder. `tests/e2e_webapp.py` clicks through the whole app in a headless browser.
 

@@ -5,6 +5,7 @@ gunicorn
 matplotlib
 numpy
 pandas
+psutil
 pyogrio
 rasterio
 scikit-image

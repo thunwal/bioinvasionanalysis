@@ -35,10 +35,13 @@ layout = html.Div(id="thr-page", children=[
     dcc.Markdown(id="thr-coarse-text"),
     dcc.Graph(id="thr-coarse", config=figures.SENSITIVITY_GRAPH_CONFIG),
     html.Div(className="row", children=[
-        html.Label("From"), dcc.Input(id="thr-from", type="number", debounce=True),
-        html.Label("to"), dcc.Input(id="thr-to", type="number", debounce=True),
-        html.Label("step"), dcc.Input(id="thr-step", type="number"),
-        html.Button("Run for selected range", id="thr-rerun")]),
+        # debounce in seconds: the value counts when typing pauses (or the field is left), so that the button state
+        # is up to date when the button is tapped
+        html.Label("From"), dcc.Input(id="thr-from", type="number", debounce=0.5),
+        html.Label("to"), dcc.Input(id="thr-to", type="number", debounce=0.5),
+        html.Label("step"), dcc.Input(id="thr-step", type="number", debounce=0.5),
+        html.Button("Run for selected range", id="thr-rerun", disabled=True),
+        html.Span(id="thr-rerun-hint", className="hint")]),
     html.Div(id="thr-rerun-progress"),
     html.Div(id="thr-fine-box", hidden=True, children=[
         html.H3("Sensitivity analysis over selected range of accumulated cost thresholds"),
@@ -46,10 +49,11 @@ layout = html.Div(id="thr-page", children=[
                      "or type the value below. Then click \"Show populations\"."),
         dcc.Graph(id="thr-fine", config=figures.SENSITIVITY_GRAPH_CONFIG),
         html.Div(className="row", children=[
-            html.Label("Threshold"), dcc.Input(id="thr-threshold", type="number", debounce=True),
+            html.Label("Threshold"), dcc.Input(id="thr-threshold", type="number", debounce=0.5),
             html.Label("Robust population: median observations per year above"),
-            dcc.Input(id="thr-robust", type="number", value=10, min=0, debounce=True),
-            html.Button("Show populations", id="thr-apply")])]),
+            dcc.Input(id="thr-robust", type="number", value=10, min=0, debounce=0.5),
+            html.Button("Show populations", id="thr-apply", disabled=True),
+            html.Span(id="thr-apply-hint", className="hint")])]),
     dcc.Loading(html.Div(id="thr-result")),
     dcc.Store(id="thr-refresh"),
 ])
@@ -64,6 +68,37 @@ def load(job):
         raise FileNotFoundError("No sensitivity test yet: import observations and click 'Compute' on page 2.")
     fine, chosen = pipeline.latest_fine_sensitivity(folder)
     return cfg, pd.read_csv(coarse_csv), fine, chosen
+
+
+def has_coarse_test(job):
+    try:
+        return os.path.exists(os.path.join(pipeline.current_paths_folder(jobs.config(job)), "sensitivity_coarse.csv"))
+    except Exception:
+        return False
+
+
+def rerun_problem(start, end, step):
+    """Why the high-resolution test cannot run with these values ("" if it can)."""
+    if None in (start, end, step) or step <= 0 or end <= start:
+        return "Please give from < to and a positive step."
+    if (end - start) / step > MAX_FINE_STEPS:
+        return f"More than {MAX_FINE_STEPS:,} steps: please choose a larger step."
+    return ""
+
+
+@callback(Output("thr-rerun", "disabled", allow_duplicate=True), Output("thr-rerun-hint", "children"),
+          Output("thr-apply", "disabled"), Output("thr-apply-hint", "children"),
+          Input("thr-from", "value"), Input("thr-to", "value"), Input("thr-step", "value"),
+          Input("thr-threshold", "value"), Input("thr-robust", "value"), Input("thr-missing", "children"),
+          Input("status-download", "data"), Input("status-compute", "data"), State("job", "data"),
+          prevent_initial_call="initial_duplicate")
+def buttons(start, end, step, threshold, robust, _, __, ___, job):
+    """Buttons are only active when their step can start; the hint says why not."""
+    missing = "" if has_coarse_test(job) else "Please compute paths and the sensitivity test first (page 2)."
+    rerun = ui.wait_hint(job) or missing or rerun_problem(start, end, step)
+    apply = ui.wait_hint(job) or missing or (
+        "Please set a threshold and a robust population definition." if threshold is None or robust is None else "")
+    return bool(rerun), rerun, bool(apply), apply
 
 
 def coarse_text(folder):
@@ -165,16 +200,15 @@ def move_bars(start, end):
           progress=[Output("thr-rerun-progress", "children")],
           running=[(Output("thr-rerun", "disabled"), True, False)], prevent_initial_call=True)
 def rerun(set_progress, n, start, end, step, job):
-    if None in (start, end, step) or step <= 0 or end <= start:
-        set_progress(ui.error("Please give from < to and a positive step."))
+    problem = ui.wait_hint(job) or rerun_problem(start, end, step)  # the button is greyed out then; checked again
+    if problem:
+        set_progress(ui.error(problem))
         return dash.no_update
-    if (end - start) / step > MAX_FINE_STEPS:
-        set_progress(ui.error(f"More than {MAX_FINE_STEPS} steps: please choose a larger step."))
-        return dash.no_update
+    set_progress(ui.busy("Sensitivity test: starting..."))
     try:
         with jobs.running(job):
             pipeline.sensitivity_test(jobs.config(job), start, end, step, log=ui.Log(), progress=lambda i, total: set_progress(
-                [html.Span(f"{i} of {total} thresholds "), html.Progress(value=str(i), max=str(total))]))
+                ui.busy(f"Sensitivity test: {i} of {total} thresholds", i, total)))
     except Exception as e:
         set_progress(ui.error(e))
         return dash.no_update

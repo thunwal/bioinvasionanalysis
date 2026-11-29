@@ -35,7 +35,7 @@ with sync_playwright() as p:
     page.on("console", lambda m: errors.append(m.text) if m.type == "error" else None)
 
     page.goto(URL)
-    page.get_by_text("Europe, 5 km cells").click()
+    page.get_by_text("Demo cost surface").click()
     page.wait_for_selector("#cost-result >> text=cells of 5000 m")
     step("cost surface: " + page.inner_text("#cost-result").replace("\n", " | "))
     page.screenshot(path=f"{out}/1_cost.png", full_page=True)

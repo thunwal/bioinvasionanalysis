@@ -110,6 +110,11 @@ def presence_path(cfg):
     return cfg.path(os.path.join("presence", "presence.gpkg"))
 
 
+def inaturalist_partial_path(cfg):
+    """Pages of an iNaturalist download that has not finished yet; a new download with the same query continues it."""
+    return cfg.path(os.path.join("presence", "inaturalist_partial.jsonl"))
+
+
 def import_presence(cfg, log=log, progress=None, force=False, max_observations=None):
     """
     Stage 1: reads the observations into the standard schema (see bioinvasion/sources/files.py).
@@ -139,11 +144,14 @@ def import_presence(cfg, log=log, progress=None, force=False, max_observations=N
         from bioinvasion.sources.inaturalist import fetch_inaturalist, raster_bbox_4326
         with rio.open(cfg.path(cfg.cost.file)) as cost:
             bbox = raster_bbox_4326(cost)
+        os.makedirs(folder, exist_ok=True)
         gdf, report = fetch_inaturalist(d.taxon, bbox, d.research_grade_only, d.include_obscured,
                                         d.max_positional_accuracy_m, max_observations=max_observations,
-                                        log=log, progress=progress)
+                                        log=log, progress=progress, resume_file=inaturalist_partial_path(cfg))
     os.makedirs(folder, exist_ok=True)
     gdf.to_file(out, layer="presence")
+    if os.path.exists(inaturalist_partial_path(cfg)):
+        os.remove(inaturalist_partial_path(cfg))
     with open(os.path.join(folder, "import_report.txt"), "w", encoding="utf-8") as f:
         f.write("\n".join(report) + "\n")
     write_manifest(manifest, "import", settings, inputs, {"report": report, "observations": len(gdf)})

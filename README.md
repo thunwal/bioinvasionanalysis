@@ -50,7 +50,9 @@ Inputs that do not meet these requirements are rejected with an explanation; not
 - **iNaturalist**: give the scientific name (or iNaturalist taxon ID). Observations within the extent of the cost
   surface are downloaded and assigned the country they lie in (Natural Earth). Options: research grade only
   (default), include observations with obscured coordinates (default: no), maximum positional accuracy (default:
-  no limit).
+  no limit); they are applied by iNaturalist, so only the observations needed are downloaded. iNaturalist allows
+  about one request per second; refused requests are retried, and an interrupted download continues where it
+  stopped when it is started again with the same settings.
 
 **Cost surface**: a GeoTIFF in a projected coordinate reference system (metres) with square cells. Each cell's value
 is the cost of moving through it; NoData cells cannot be crossed. The repository includes a demo surface for Europe

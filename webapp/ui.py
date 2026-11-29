@@ -4,7 +4,7 @@ import os
 
 from dash import dcc, html
 
-from webapp import jobs
+from webapp import jobs, tasks
 
 LEVEL_CLASS = {"ok": "msg ok", "info": "msg info", "warn": "msg warn", "tip": "msg tip", "error": "msg error"}
 
@@ -27,6 +27,18 @@ def messages(items):
 
 def error(text):
     return messages([("error", str(text))])
+
+
+def wait_hint(job):
+    """Why a step cannot start while a task of page 2 runs ("" if none runs)."""
+    running = tasks.active(job) if jobs.exists(job) else None
+    return f"Please wait until the {tasks.LABELS[running]} (page 2) is finished." if running else ""
+
+
+def busy(text, done=None, total=None):
+    """Status of a running step with a progress bar; without done/total, the bar moves back and forth."""
+    bar = html.Progress() if not total else html.Progress(value=str(done or 0), max=str(total))
+    return html.Div([bar, html.Span(text)], className="busy")
 
 
 def log_box(lines):

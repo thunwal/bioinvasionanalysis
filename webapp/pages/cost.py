@@ -12,15 +12,19 @@ from webapp import jobs, ui
 
 dash.register_page(__name__, path="/", order=0, name="1 Cost surface", title="Cost surface")
 
+def choice_options(disabled):
+    return ([{"label": label, "value": key, "disabled": disabled} for key, (label, _) in jobs.DEMO_SURFACES.items()]
+            + [{"label": "Upload my own GeoTIFF", "value": "upload", "disabled": disabled}])
+
+
 layout = html.Div(id="cost-page", children=[
     html.H2("1 Cost surface"),
     dcc.Markdown("The cost surface, also referred to as resistance surface, represents a landscape as a raster surface, "
                  "where movement is impeded to varying degrees. Impassable barriers can be encoded as NoData cells. \n\n"
                  "Requirements: GeoTIFF, projected coordinate reference system (metres), square cells, "
-                 f"at most {jobs.MAX_CELLS:,} cells. Use a projection which minimizes spatial distortion for your area of interest."),
-    dcc.RadioItems(id="cost-choice", options=[{"label": label, "value": key}
-                                              for key, (label, _) in jobs.DEMO_SURFACES.items()]
-                   + [{"label": "Upload my own GeoTIFF", "value": "upload"}]),
+                 f"at most {jobs.MAX_CELLS:,} cells. Use a projection which minimises spatial distortion for your area of interest."),
+    dcc.RadioItems(id="cost-choice", options=choice_options(False)),
+    html.Div(id="cost-hint", className="hint"),
     html.Div(id="cost-upload-box", hidden=True, children=dcc.Upload(
         id="cost-upload", children=html.Div(["Drop a GeoTIFF here or ", html.A("choose a file")]),
         className="upload", accept=".tif,.tiff", max_size=jobs.MAX_UPLOAD_MB * 1_000_000)),
@@ -40,13 +44,21 @@ def describe(path):
         values = r.read(1, masked=True)
         bbox = raster_bbox_4326(r)
         items = [("ok", f"{os.path.basename(path)}: {r.width} × {r.height} cells of {r.res[0]:g} m, "
-                        f"{r.crs.to_string()}"),
+                        f"CRS: {r.crs.to_string()}"),
                  ("info", f"Extent (lon/lat): {bbox[0]:.2f}, {bbox[1]:.2f} to {bbox[2]:.2f}, {bbox[3]:.2f}. "
                           f"Values: {float(values.min()):.4g} to {float(values.max()):.4g}; "
                           f"NoData cells: {int(np.ma.count_masked(values)):,}")]
         if r.nodata is None:
             items.append(("warn", "The raster has no NoData value, so every cell can be crossed."))
     return items
+
+
+@callback(Output("cost-choice", "options"), Output("cost-upload", "disabled"), Output("cost-hint", "children"),
+          Input("status-download", "data"), Input("status-compute", "data"), State("job", "data"))
+def inputs(_, __, job):
+    """The cost surface cannot be changed while page 2 downloads or computes with it."""
+    wait = ui.wait_hint(job)
+    return choice_options(bool(wait)), bool(wait), wait
 
 
 @callback(Output("cost-choice", "value"), Output("cost-result", "children", allow_duplicate=True),

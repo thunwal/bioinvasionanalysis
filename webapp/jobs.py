@@ -10,6 +10,8 @@ import time
 import tomllib
 import uuid
 
+import geopandas as gpd
+
 from bioinvasion.config import load_config
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -23,7 +25,7 @@ MAX_OBSERVATIONS = 50_000      # observations after import; iNaturalist queries 
 MAX_RUNNING = 2                # concurrent path and sensitivity test computations on the server
 
 DEMO_SURFACES = {
-    "terrain5km": ("Europe, 5 km cells, based on elevation only (cost: from 1 in the lowlands to 10 in the highlands; for demonstration purposes)",
+    "terrain5km": ("Demo cost surface (Europe, 5 km resolution, based on elevation only, costs increase with elevation)",
                    os.path.join(REPO, "data", "cost_surface_gtopo30_esri102031_5km_exp_base1_k9.tif")),
 }
 
@@ -114,6 +116,19 @@ def write_config(job, changes):
 
 def config(job):
     return load_config(job_dir(job))
+
+
+def import_observations(job, log=print, progress=None):
+    """Imports the observations with the job's [data] settings and the limit of this server. Raises ValueError."""
+    from bioinvasion import pipeline
+    cfg = config(job)
+    pipeline.import_presence(cfg, log=log, progress=progress, force=True, max_observations=MAX_OBSERVATIONS)
+    path = pipeline.presence_path(cfg)
+    n = len(gpd.read_file(path, layer="presence", columns=["year"], ignore_geometry=True))
+    if n > MAX_OBSERVATIONS:
+        os.remove(path)
+        raise ValueError(f"{n:,} observations are more than the limit of {MAX_OBSERVATIONS:,} of this server. "
+                         "Please reduce the data or run the analysis on your computer with cli.py.")
 
 
 # ------------------------------------------------------------------ limit concurrent computations -------------------

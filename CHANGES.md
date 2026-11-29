@@ -81,3 +81,20 @@ with the published version (details and numbers in [tests/REFERENCE.md](tests/RE
   surface, in the web app, the notebook and the Docker image.
 - README rewritten for users; maintainer information moved to `docs/maintainer.md`.
 - Results: no changes (the regression test does not use the demo data).
+
+## Phase 8: robust iNaturalist download and long tasks in the web app
+- **iNaturalist**: the options "obscured coordinates" and "positional accuracy" are now sent to iNaturalist as filters
+  (`obscuration=none`, `acc_below_or_unknown`), so only the observations needed are downloaded and the announced
+  total is the real one; the same rules are still checked on the downloaded data.
+- Throttling: all downloads on one computer share one pace of one request per second (iNaturalist limits per IP
+  address, and several web app sessions share one). Refusals (HTTP 429), server errors and network problems are
+  retried for about 8 minutes, following iNaturalist's `Retry-After`; other refusals and the final failure stop
+  with a clear message. Before, the download stopped without a message after about 5 minutes of refusals.
+- An interrupted download continues where it stopped when it is started again with the same query
+  (`presence/inaturalist_partial.jsonl`; also with `cli.py import`).
+- **Web app**: the iNaturalist download and "Compute" run as separate processes (`webapp/tasks.py`) that write their
+  progress into the job folder. They keep running, and their progress stays visible, when the page is reloaded or
+  other pages are opened (a banner on the other pages shows it). Every running step shows a progress bar.
+- On all pages, buttons (and the cost surface choice and year fields) are greyed out while their step cannot start,
+  with the reason next to them: a missing earlier step, invalid values, or a download or computation still running.
+- Results: no changes.
