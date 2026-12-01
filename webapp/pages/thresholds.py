@@ -16,20 +16,31 @@ from bioinvasion.report import insights
 from bioinvasion.report.figures import population_table
 from webapp import figures, jobs, ui
 
-dash.register_page(__name__, path="/thresholds", order=2, name="3 Parameters", title="Thresholds")
+dash.register_page(__name__, path="/thresholds", order=3, name="3 Parameters", title="Thresholds")
 
 MAX_FINE_STEPS = 5000
 
 layout = html.Div(id="thr-page", children=[
     html.H2("3 Parameters"),
-    dcc.Markdown("To delineate populations, least-cost paths that exceed an **accumulated cost threshold** are "
-    "removed from the result set. This isolates populations by dispersal cost.\n\n"
-    "The \"quality\" of the resulting populations is assessed based on their spatio-temporal coverage with observation data, "
-    "which is measured as the median observation count per year. Populations with a median above the **robust "
-    "population definition** are classified as **robust**, indicating high confidence in their existence. Expansion rates "
-    "are calculated for robust populations only.\n\n"
-    "The sensitivity analysis below shows how varying the accumulated cost threshold and the robust population definition "
-    "impacts the delineation of populations and expansion rates."),
+    ui.method_panel([
+        ("panel_delineation.svg", "Population delineation: a high-cost path is removed"),
+        ("panel_populations.svg", "Result: two separate populations A and B")],
+        "To delineate populations, least-cost paths that exceed an **accumulated cost threshold** are "
+        "removed from the result set. This isolates populations by dispersal cost.\n\n"
+        "The \"quality\" of the resulting populations is assessed based on their spatio-temporal coverage with "
+        "observation data, which is measured as the median observation count per year. Populations with a median above "
+        "the **robust population definition** are classified as **robust**, indicating high confidence in their "
+        "existence. Expansion rates are calculated for robust populations only."),
+    ui.method_panel([
+        ("panel_regression.svg", "Distance regression: circles of increasing distance around the first observation of "
+                                 "a population"),
+        ("panel_rates.svg", "Result: distance (km) against time for the populations A and B")],
+        "To determine the **expansion rate** of a population, a distance regression approach is adopted: the Euclidean "
+        "distance of each observation to the first observation (reference point) is calculated, and the cumulative "
+        "maximum distance for each year is regressed against year. The slope of the regression line represents the "
+        "expansion rate (km/year)."),
+    dcc.Markdown("The sensitivity analysis below shows how varying the accumulated cost threshold and the robust "
+                 "population definition impacts the delineation of populations and expansion rates."),
     html.Div(id="thr-missing"),
     html.H3("Sensitivity analysis varying accumulated cost threshold and robust population definition"),
     dcc.Markdown(id="thr-coarse-text"),

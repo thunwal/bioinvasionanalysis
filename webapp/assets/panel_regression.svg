@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-1 -1 223.3 162.7" role="img">
+<title>Distance regression</title>
+<defs>
+<clipPath id="grid"><rect width="221.3" height="160.7"/></clipPath>
+<marker id="purple" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M1 1 7 4 1 7" fill="none" stroke="#A02B93" stroke-width="1.5"/></marker>
+<marker id="orange" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M1 1 7 4 1 7" fill="none" stroke="#E97132" stroke-width="1.5"/></marker>
+<marker id="grey" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M1 1 7 4 1 7" fill="none" stroke="#7f7f7f" stroke-width="1.5"/></marker>
+</defs>
+<rect width="221.3" height="160.7" fill="#fff"/>
+<path d="M0.0 0V160.7M24.6 0V160.7M49.2 0V160.7M73.8 0V160.7M98.4 0V160.7M122.9 0V160.7M147.5 0V160.7M172.1 0V160.7M196.7 0V160.7M221.3 0V160.7M0 0.0H221.3M0 23.0H221.3M0 45.9H221.3M0 68.9H221.3M0 91.8H221.3M0 114.8H221.3M0 137.8H221.3M0 160.7H221.3" stroke="#000" stroke-width="1" fill="none"/>
+<circle cx="176.5" cy="34.7" r="3.6" fill="#E97132"/>
+<circle cx="185.2" cy="39.6" r="3.6" fill="#E97132"/>
+<circle cx="78.1" cy="84.4" r="3.6" fill="#A02B93"/>
+<circle cx="66.9" cy="97.0" r="3.6" fill="#A02B93"/>
+<circle cx="90.4" cy="74.6" r="3.6" fill="#A02B93"/>
+<circle cx="66.5" cy="34.9" r="3.6" fill="#A02B93"/>
+<circle cx="81.3" cy="74.9" r="3.6" fill="#A02B93"/>
+<circle cx="70.8" cy="107.8" r="3.6" fill="#A02B93"/>
+<circle cx="33.3" cy="127.1" r="3.6" fill="#A02B93"/>
+<circle cx="139.7" cy="96.3" r="3.6" fill="#E97132"/>
+<circle cx="178.3" cy="104.4" r="3.6" fill="#E97132"/>
+<circle cx="139.7" cy="39.6" r="3.6" fill="#E97132"/>
+<circle cx="166.3" cy="52.9" r="3.6" fill="#E97132"/>
+<circle cx="153.3" cy="34.8" r="3.6" fill="#E97132"/>
+<circle cx="127.6" cy="107.6" r="3.6" fill="#E97132"/>
+<circle cx="31.6" cy="127.6" r="46.0" fill="none" stroke="#A02B93" stroke-width="2.2" stroke-dasharray="2.2 2.2" clip-path="url(#grid)"/>
+<circle cx="34.2" cy="126.9" r="77.0" fill="none" stroke="#A02B93" stroke-width="2.2" stroke-dasharray="2.2 2.2" clip-path="url(#grid)"/>
+<circle cx="34.8" cy="125.6" r="95.9" fill="none" stroke="#A02B93" stroke-width="2.2" stroke-dasharray="2.2 2.2" clip-path="url(#grid)"/>
+</svg>

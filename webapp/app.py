@@ -28,7 +28,7 @@ app.layout = html.Div([
     html.Header([
         html.H1("Bioinvasion analysis"),
         html.P(["Expansion dynamics of non-native species with sequential least-cost modelling, following ",
-                html.A("Rohrbach et al. (2025)", href="https://doi.org/10.1007/s10980-025-02188-9", target="_blank"),
+                ui.paper_link(),
                 ". Results of a session are kept for 24 hours. ",
                 html.A("Reset session.", id="reset-session", href="#", title="Delete all files and results of this "
                        "session and start over")]),

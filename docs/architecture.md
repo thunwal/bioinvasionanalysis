@@ -43,6 +43,7 @@ Callbacks are plain functions: to debug one, call the pipeline function it uses 
 | change the suggested sensitivity test range or the checks | `bioinvasion/report/insights.py` |
 | add a command line option | `cli.py` |
 | change a page of the web app | `webapp/pages/<page>.py` (layout at the top, callbacks below) |
+| change the pictures of the method | `webapp/assets/*.svg` (SVG, because Hugging Face rejects binary files); clickable areas: `webapp/pages/overview.py` |
 | change server limits (cells, observations, upload size) | `webapp/jobs.py` |
 
 ## The standard presence schema

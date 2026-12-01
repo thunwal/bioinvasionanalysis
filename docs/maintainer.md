@@ -26,7 +26,7 @@ python -m pytest -m slow      # additionally the full sensitivity test of the pa
 
 ## Web app in a browser (manual)
 
-`tests/e2e_webapp.py` clicks through all four pages in a headless browser and downloads the export. It needs
+`tests/e2e_webapp.py` clicks through all pages in a headless browser and downloads the export. It needs
 Playwright, which is not in the requirements:
 
 ```bash

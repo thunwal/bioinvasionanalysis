@@ -96,7 +96,7 @@ python -m pip install -r requirements-dev.txt
 python -m webapp                               # then open http://127.0.0.1:8050
 ```
 
-Four steps: cost surface, observations, thresholds, export (one zip file with all results).
+An overview page and four steps: cost surface, observations, thresholds, export (one zip file with all results).
 
 ### Demo notebook
 

@@ -5,7 +5,7 @@ from dash import Input, Output, State, callback, dcc, html
 from bioinvasion import pipeline
 from webapp import jobs, ui
 
-dash.register_page(__name__, path="/export", order=3, name="4 Export", title="Export")
+dash.register_page(__name__, path="/export", order=4, name="4 Export", title="Export")
 
 layout = html.Div(id="exp-page", children=[
     html.H2("4 Export"),

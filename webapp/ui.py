@@ -2,6 +2,7 @@
 import base64
 import os
 
+import dash
 from dash import dcc, html
 
 from webapp import jobs, tasks
@@ -18,6 +19,23 @@ def flat(*items):
         elif item is not None:
             out.append(item)
     return out
+
+
+def paper_link():
+    return html.A("Rohrbach et al. (2025)", href="https://doi.org/10.1007/s10980-025-02188-9", target="_blank")
+
+
+def method_panel(pictures, text):
+    """
+    Parts of the method figure, as [(file in webapp/assets, alt text), ...] joined by arrows, with Markdown text to
+    their right.
+    """
+    row = []
+    for file, alt in pictures:
+        if row:
+            row.append(html.Span("→", className="panel-arrow", **{"aria-hidden": "true"}))
+        row.append(html.Img(src=dash.get_asset_url(file), alt=alt))
+    return html.Div([html.Div(row, className="panel-pictures"), dcc.Markdown(text)], className="panel")
 
 
 def messages(items):

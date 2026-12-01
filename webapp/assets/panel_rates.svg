@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 264 186" role="img">
+<title>Expansion rates</title>
+<rect width="264" height="186" fill="#fff"/>
+<path d="M28.6 45.2V177.6H215.1" fill="none" stroke="#000" stroke-width="1.5"/>
+<path d="M28.6 37.2l-5 10h10zM223.1 177.6l-10 -5v10z"/>
+<polyline points="42.2,164.1 75.7,118.7 127.1,89.6 202.5,70.7" fill="none" stroke="#A02B93" stroke-width="2.25"/>
+<polyline points="114.6,157.6 167.4,143.6 201.0,109.6" fill="none" stroke="#E97132" stroke-width="2.25"/>
+<text x="164.1" y="70.0" text-anchor="middle" font-family="system-ui, sans-serif" font-size="24">A</text>
+<text x="155.1" y="136.0" text-anchor="middle" font-family="system-ui, sans-serif" font-size="24">B</text>
+<text x="28.6" y="28.2" text-anchor="middle" font-family="system-ui, sans-serif" font-size="24">km</text>
+<text x="235.1" y="184.6" text-anchor="middle" font-family="system-ui, sans-serif" font-size="24">t</text>
+</svg>

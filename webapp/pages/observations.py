@@ -9,7 +9,7 @@ from bioinvasion import pipeline
 from bioinvasion.sources.files import InvalidPresenceData, gpkg_layers
 from webapp import figures, jobs, tasks, ui
 
-dash.register_page(__name__, path="/observations", order=1, name="2 Observation data", title="Observations")
+dash.register_page(__name__, path="/observations", order=2, name="2 Observation data", title="Observations")
 
 CSV_SPEC = ("**CSV**: UTF-8 encoded, comma or semicolon separated.\n - Required columns: `longitude`, "
             "`latitude` (WGS84 decimal degrees) and `year` (integer)\n"
@@ -20,6 +20,10 @@ CSV_SPEC = ("**CSV**: UTF-8 encoded, comma or semicolon separated.\n - Required 
 
 layout = html.Div(id="obs-page", children=[
     html.H2("2 Observation data"),
+    ui.method_panel(
+        [("panel_observations.svg", "Map of observations of Megachile sculpturalis in Europe")],
+        "The observation data consist of the locations where the species was observed, each with the year of the "
+        "observation. Upload your own file, or download observations from iNaturalist."),
     dcc.Tabs(id="obs-tabs", value="file", children=[
         dcc.Tab(label="Upload a file", value="file", children=[
             dcc.Markdown(CSV_SPEC),
@@ -55,10 +59,12 @@ layout = html.Div(id="obs-page", children=[
         html.Label("to"), dcc.Input(id="obs-end", type="number", step=1, debounce=True, placeholder="last year"),
         html.Span(id="obs-years-saved")]),
     html.H3("Compute"),
-    dcc.Markdown("Prepares the input data by removing observations outside the cost surface or on NoData cells, "
-                 "keeping only the earliest observation per cell, and connects each observation to an earlier one by a least-cost path. "
-                 "Then runs a sensitivity analysis for the parameters needed in the next step.\n\n"
-                 "This can take several minutes."),
+    ui.method_panel(
+        [("panel_leastcost.svg", "Sequential least-cost modelling: arrows connect each observation to an earlier one")],
+        "Prepares the input data by removing observations outside the cost surface or on NoData cells, "
+        "keeping only the earliest observation per cell, and connects each observation to an earlier one by a "
+        "least-cost path. Then runs a sensitivity analysis for the parameters needed in the next step.\n\n"
+        "This can take several minutes."),
     html.Div(className="row", children=[
         html.Button("Compute paths and sensitivity test", id="obs-compute", disabled=True),
         html.Span(id="obs-compute-hint", className="hint")]),

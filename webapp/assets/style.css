@@ -38,3 +38,16 @@ code { font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, "Liberation
 .banner { max-width: 1100px; margin: 8px auto 0; padding: 0 24px; display: flex; align-items: center; gap: 14px;
           flex-wrap: wrap; }
 .banner .busy { flex: 1 1 auto; margin: 0; }
+/* Method figure on the start page, with clickable areas; scrolls sideways on narrow screens to stay readable */
+.figure-scroll { overflow-x: auto; }
+.figure { position: relative; min-width: 700px; background: #fff; }
+.figure img { display: block; width: 100%; }
+.figure-area { position: absolute; border-radius: 6px; }
+.figure-area:hover, .figure-area:focus-visible { background: rgba(21, 101, 192, 0.08); outline: 2px solid #1565c0; }
+/* Parts of the method figure with text to their right (below them on narrow screens) */
+.panel { display: flex; align-items: center; gap: 8px 24px; margin: 12px 0; }
+.panel-pictures { display: flex; align-items: center; gap: 10px; flex: none; max-width: 100%; }
+.panel-pictures img { flex: 0 1 230px; width: 230px; min-width: 0; }
+.panel-arrow { flex: none; font-size: 1.8rem; color: #555; }
+@media (max-width: 560px) { .panel { flex-direction: column; align-items: flex-start; } }
+@media (max-width: 900px) { .panel:has(.panel-arrow) { flex-direction: column; align-items: flex-start; } }

@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-1 -1 224.1 163.3" role="img">
+<title>Populations</title>
+<defs>
+<clipPath id="grid"><rect width="222.1" height="161.3"/></clipPath>
+<marker id="purple" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M1 1 7 4 1 7" fill="none" stroke="#A02B93" stroke-width="1.5"/></marker>
+<marker id="orange" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M1 1 7 4 1 7" fill="none" stroke="#E97132" stroke-width="1.5"/></marker>
+<marker id="grey" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M1 1 7 4 1 7" fill="none" stroke="#7f7f7f" stroke-width="1.5"/></marker>
+</defs>
+<rect width="222.1" height="161.3" fill="#fff"/>
+<path d="M0.0 0V161.3M24.7 0V161.3M49.4 0V161.3M74.0 0V161.3M98.7 0V161.3M123.4 0V161.3M148.1 0V161.3M172.7 0V161.3M197.4 0V161.3M222.1 0V161.3M0 0.0H222.1M0 23.0H222.1M0 46.1H222.1M0 69.1H222.1M0 92.2H222.1M0 115.2H222.1M0 138.2H222.1M0 161.3H222.1" stroke="#000" stroke-width="1" fill="none"/>
+<circle cx="177.1" cy="34.8" r="3.7" fill="#E97132"/>
+<circle cx="185.9" cy="39.7" r="3.6" fill="#E97132"/>
+<circle cx="78.4" cy="84.7" r="3.6" fill="#A02B93"/>
+<circle cx="67.2" cy="97.3" r="3.6" fill="#A02B93"/>
+<circle cx="90.7" cy="74.8" r="3.6" fill="#A02B93"/>
+<circle cx="66.7" cy="35.1" r="3.6" fill="#A02B93"/>
+<circle cx="81.6" cy="75.2" r="3.6" fill="#A02B93"/>
+<circle cx="71.1" cy="108.2" r="3.6" fill="#A02B93"/>
+<circle cx="33.4" cy="127.5" r="3.6" fill="#A02B93"/>
+<circle cx="140.2" cy="96.7" r="3.6" fill="#E97132"/>
+<circle cx="178.9" cy="104.8" r="3.6" fill="#E97132"/>
+<circle cx="140.2" cy="39.7" r="3.6" fill="#E97132"/>
+<circle cx="166.9" cy="53.1" r="3.6" fill="#E97132"/>
+<circle cx="153.9" cy="34.9" r="3.6" fill="#E97132"/>
+<circle cx="128.0" cy="108.0" r="3.6" fill="#E97132"/>
+<text x="68.6" y="67.7" text-anchor="middle" font-family="system-ui, sans-serif" font-size="24">A</text>
+<text x="163.6" y="88.2" text-anchor="middle" font-family="system-ui, sans-serif" font-size="24">B</text>
+</svg>

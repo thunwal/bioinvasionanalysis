@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-1 -1 224.6 163.7" role="img">
+<title>Sequential least-cost modelling</title>
+<defs>
+<clipPath id="grid"><rect width="222.6" height="161.7"/></clipPath>
+<marker id="purple" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M1 1 7 4 1 7" fill="none" stroke="#A02B93" stroke-width="1.5"/></marker>
+<marker id="orange" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M1 1 7 4 1 7" fill="none" stroke="#E97132" stroke-width="1.5"/></marker>
+<marker id="black" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M1 1 7 4 1 7" fill="none" stroke="#000" stroke-width="1.5"/></marker>
+</defs>
+<rect width="222.6" height="161.7" fill="#fff"/>
+<path d="M0.0 0V161.7M24.7 0V161.7M49.5 0V161.7M74.2 0V161.7M99.0 0V161.7M123.7 0V161.7M148.4 0V161.7M173.2 0V161.7M197.9 0V161.7M222.6 0V161.7M0 0.0H222.6M0 23.1H222.6M0 46.2H222.6M0 69.3H222.6M0 92.4H222.6M0 115.5H222.6M0 138.6H222.6M0 161.7H222.6" stroke="#000" stroke-width="1" fill="none"/>
+<circle cx="177.5" cy="34.9" r="3.7" fill="#bfbfbf"/>
+<circle cx="66.9" cy="35.2" r="3.7" fill="#bfbfbf"/>
+<circle cx="81.8" cy="75.4" r="3.7" fill="#bfbfbf"/>
+<circle cx="71.3" cy="108.5" r="3.7" fill="#bfbfbf"/>
+<circle cx="33.5" cy="127.9" r="3.7" fill="#bfbfbf"/>
+<circle cx="140.6" cy="96.9" r="3.7" fill="#bfbfbf"/>
+<circle cx="179.4" cy="105.0" r="3.7" fill="#bfbfbf"/>
+<circle cx="140.6" cy="39.8" r="3.7" fill="#bfbfbf"/>
+<circle cx="167.3" cy="53.2" r="3.7" fill="#bfbfbf"/>
+<circle cx="154.2" cy="35.0" r="3.7" fill="#bfbfbf"/>
+<path d="M40.9 127.9L67.6 100.6" stroke="#000" stroke-width="1.5" marker-end="url(#black)"/>
+<path d="M67.6 101.4L88.9 80.8" stroke="#000" stroke-width="1.5" marker-end="url(#black)"/>
+<path d="M88.9 81.1L137.9 36.2" stroke="#000" stroke-width="1.5" marker-end="url(#black)"/>
+<path d="M89.5 79.9L64.3 37.7" stroke="#000" stroke-width="1.5" marker-end="url(#black)"/>
+<path d="M136.9 36.2L162.6 36.2" stroke="#000" stroke-width="1.5" marker-end="url(#black)"/>
+<path d="M159.0 36.2L185.4 36.3" stroke="#000" stroke-width="1.5" marker-end="url(#black)"/>
+<path d="M136.9 37.7L163.6 60.4" stroke="#000" stroke-width="1.5" marker-end="url(#black)"/>
+<path d="M163.6 60.4L136.9 104.6" stroke="#000" stroke-width="1.5" marker-end="url(#black)"/>
+<path d="M136.9 104.6L185.2 104.6" stroke="#000" stroke-width="1.5" marker-end="url(#black)"/>
+</svg>

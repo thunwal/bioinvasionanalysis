@@ -96,7 +96,7 @@ def sensitivity_figure(sens, bars=(), title=""):
     fig.update_xaxes(title="Accumulated cost threshold", row=2, col=1)
     fig.update_yaxes(title="Avg. expansion rate of<br>robust populations (km/y)", range=[lo, hi], fixedrange=True,
                      row=1, col=1)
-    fig.update_yaxes(title="Robust populations", range=[0, n_max * 1.05], fixedrange=True, row=2, col=1)
+    fig.update_yaxes(title="No. of robust populations", range=[0, n_max * 1.05], fixedrange=True, row=2, col=1)
     return fig
 
 

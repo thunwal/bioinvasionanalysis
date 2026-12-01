@@ -10,7 +10,7 @@ from bioinvasion.pipeline import check_cost_surface
 from bioinvasion.sources.inaturalist import raster_bbox_4326
 from webapp import jobs, ui
 
-dash.register_page(__name__, path="/", order=0, name="1 Cost surface", title="Cost surface")
+dash.register_page(__name__, path="/cost", order=1, name="1 Cost surface", title="Cost surface")
 
 def choice_options(disabled):
     return ([{"label": label, "value": key, "disabled": disabled} for key, (label, _) in jobs.DEMO_SURFACES.items()]
@@ -19,9 +19,13 @@ def choice_options(disabled):
 
 layout = html.Div(id="cost-page", children=[
     html.H2("1 Cost surface"),
-    dcc.Markdown("The cost surface, also referred to as resistance surface, represents a landscape as a raster surface, "
-                 "where movement is impeded to varying degrees. Impassable barriers can be encoded as NoData cells. \n\n"
-                 "Requirements: GeoTIFF, projected coordinate reference system (metres), square cells, "
+    ui.method_panel(
+        [("panel_suitability.svg", "Map of environmental suitability, from which a cost surface can be derived")],
+        "The cost surface, also referred to as resistance surface, represents a landscape as a raster surface, "
+        "where movement is impeded to varying degrees. Impassable barriers can be encoded as NoData cells.\n\n"
+        "It can be derived from an environmental suitability map (pictured) by reprojecting, clipping, inverting "
+        "(high suitability becomes low cost) and rescaling the values. This is done before using the app."),
+    dcc.Markdown("Requirements: GeoTIFF, projected coordinate reference system (metres), square cells, "
                  f"at most {jobs.MAX_CELLS:,} cells. Use a projection which minimises spatial distortion for your area of interest."),
     dcc.RadioItems(id="cost-choice", options=choice_options(False)),
     html.Div(id="cost-hint", className="hint"),
