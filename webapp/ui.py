@@ -48,9 +48,9 @@ def error(text):
 
 
 def wait_hint(job):
-    """Why a step cannot start while a task of page 2 runs ("" if none runs)."""
+    """Why a step cannot start while a task of page 2 or 3 runs ("" if none runs)."""
     running = tasks.active(job) if jobs.exists(job) else None
-    return f"Please wait until the {tasks.LABELS[running]} (page 2) is finished." if running else ""
+    return f"Please wait until the {tasks.LABELS[running]} (page {tasks.PAGES[running][1]}) is finished." if running else ""
 
 
 def busy(text, done=None, total=None):

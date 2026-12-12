@@ -6,7 +6,7 @@ up to date and skips stages whose inputs and settings have not changed.
     python cli.py init        <project>      write a commented project.toml template
     python cli.py import      <project>      read the observations (CSV, GPKG or iNaturalist)
     python cli.py paths       <project>      thin the observations, calculate least-cost paths
-    python cli.py sensitivity <project>      sensitivity test: overview; high resolution with --from --to --step
+    python cli.py sensitivity <project>      sensitivity analysis: overview; high resolution with --from --to --step
     python cli.py delineate   <project>      populations and expansion rates [--threshold --robust]
     python cli.py report      <project>      figures and tables of the paper [--threshold --robust --compare-threshold]
     python cli.py yearmaps    <project>      one map per year end (PNG) [--threshold --robust]
@@ -97,7 +97,7 @@ def main():
         "--force", action="store_true", help="import again even if nothing changed (e.g. new iNaturalist data)")
     command("paths", cmd_paths, "calculate least-cost paths").add_argument(
         "--force", action="store_true", help="recalculate even if nothing changed")
-    c = command("sensitivity", cmd_sensitivity, "sensitivity test")
+    c = command("sensitivity", cmd_sensitivity, "sensitivity analysis")
     c.add_argument("--from", dest="from_", type=float, help="high-resolution range: first threshold")
     c.add_argument("--to", type=float, help="high-resolution range: last threshold")
     c.add_argument("--step", type=float, help="high-resolution range: step")

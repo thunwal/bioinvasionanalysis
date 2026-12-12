@@ -61,7 +61,7 @@ def describe(path):
 @callback(Output("cost-choice", "options"), Output("cost-upload", "disabled"), Output("cost-hint", "children"),
           Input("status-download", "data"), Input("status-compute", "data"), State("job", "data"))
 def inputs(_, __, job):
-    """The cost surface cannot be changed while page 2 downloads or computes with it."""
+    """The cost surface cannot be changed while page 2 downloads or page 3 computes with it."""
     wait = ui.wait_hint(job)
     return choice_options(bool(wait)), bool(wait), wait
 

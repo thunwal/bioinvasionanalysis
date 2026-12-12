@@ -238,7 +238,7 @@ def load_paths(folder):
             "manifest": manifest}
 
 
-# ============================================ 3 SENSITIVITY TEST ======================================================
+# ============================================ 3 SENSITIVITY ANALYSIS ======================================================
 
 def _run_sensitivity(folder, name, thresholds, robust_definitions, extra, log, progress):
     out, manifest = os.path.join(folder, f"{name}.csv"), os.path.join(folder, f"{name}.manifest.json")
@@ -246,22 +246,22 @@ def _run_sensitivity(folder, name, thresholds, robust_definitions, extra, log, p
                 "steps": len(thresholds), "robust_definitions": list(robust_definitions), **extra}
     inputs = {"paths": file_hash(os.path.join(folder, "paths.gpkg"))}
     if up_to_date(manifest, settings, inputs, [out]):
-        log(f"Sensitivity test: up to date ('{out}').")
+        log(f"Sensitivity analysis: up to date ('{out}').")
         return pd.read_csv(out)
     run = load_paths(folder)
-    log(f"Sensitivity test: {len(thresholds)} thresholds from {thresholds[0]:g} to {thresholds[-1]:g}, robust definitions "
+    log(f"Sensitivity analysis: {len(thresholds)} thresholds from {thresholds[0]:g} to {thresholds[-1]:g}, robust population definitions "
         f"{robust_definitions[0]:g} to {robust_definitions[-1]:g}...")
     result = sensitivity_core(run["paths"], run["points"], run["cell_size"], thresholds, robust_definitions, progress)
     result.to_csv(out, index=False)
     write_manifest(manifest, "sensitivity", settings, inputs)
-    log(f"Sensitivity test: saved to '{out}'.")
+    log(f"Sensitivity analysis: saved to '{out}'.")
     return result
 
 
 def sensitivity_test(cfg, fine_from=None, fine_to=None, fine_step=None, log=log, progress=None):
     """
-    Stage 3: sensitivity test overview over the whole range of accumulated costs, then, if a range is given here or in
-    [sensitivity], a high-resolution sensitivity test over that range. The scientist chooses the range after looking at
+    Stage 3: sensitivity analysis overview over the whole range of accumulated costs, then, if a range is given here or in
+    [sensitivity], a high-resolution sensitivity analysis over that range. The scientist chooses the range after looking at
     the overview. Returns (coarse, fine, range); fine and range are None without a range.
     """
     folder = compute_paths(cfg, log)
@@ -276,7 +276,7 @@ def sensitivity_test(cfg, fine_from=None, fine_to=None, fine_step=None, log=log,
     if fine_from is None:
         return coarse, None, None
     chosen = {"from": float(fine_from), "to": float(fine_to), "step": float(fine_step)}
-    log(f"Sensitivity test: high-resolution range {chosen['from']:g} to {chosen['to']:g} by {chosen['step']:g}.")
+    log(f"Sensitivity analysis: high-resolution range {chosen['from']:g} to {chosen['to']:g} by {chosen['step']:g}.")
     n = int(round((chosen["to"] - chosen["from"]) / chosen["step"])) + 1
     fine_thresholds = (chosen["from"] + np.arange(n) * chosen["step"]).round(12)
     name = f"sensitivity__{chosen['from']:g}-{chosen['to']:g}x{chosen['step']:g}"
@@ -285,7 +285,7 @@ def sensitivity_test(cfg, fine_from=None, fine_to=None, fine_step=None, log=log,
 
 
 def latest_fine_sensitivity(folder):
-    """The most recent high-resolution sensitivity test of a paths folder: (DataFrame, range dict) or (None, None)."""
+    """The most recent high-resolution sensitivity analysis of a paths folder: (DataFrame, range dict) or (None, None)."""
     files = sorted(glob.glob(os.path.join(folder, "sensitivity__*.csv")), key=os.path.getmtime)
     if not files:
         return None, None
@@ -294,7 +294,7 @@ def latest_fine_sensitivity(folder):
 
 
 def load_sensitivity(folder):
-    """All sensitivity tests of a paths folder combined (high resolution where available), or None."""
+    """All sensitivity analyses of a paths folder combined (high resolution where available), or None."""
     files = sorted(glob.glob(os.path.join(folder, "sensitivity*.csv")))
     if not files:
         return None
@@ -309,7 +309,7 @@ def load_sensitivity(folder):
 def _threshold(cfg, threshold):
     threshold = cfg.delineation.threshold if threshold is None else threshold
     if threshold is None:
-        raise ValueError("No accumulated cost threshold set. Look at the sensitivity test (python cli.py sensitivity "
+        raise ValueError("No accumulated cost threshold set. Look at the sensitivity analysis (python cli.py sensitivity "
                          "<project>), then set [delineation] threshold in project.toml or use --threshold.")
     return float(threshold)
 
@@ -346,7 +346,7 @@ def delineate(cfg, threshold=None, robust_definition=None, log=log):
 
 
 def load_delineation(folder, robust_definition=None):
-    """Data structure of report.figures.build_run_data for a delineation folder (with all sensitivity tests of its paths)."""
+    """Data structure of report.figures.build_run_data for a delineation folder (with all sensitivity analyses of its paths)."""
     paths_dir = os.path.dirname(folder)
     manifest = read_manifest(os.path.join(folder, "manifest.json"))
     robust_definition = manifest["settings"]["robust_definition"] if robust_definition is None else robust_definition
@@ -379,7 +379,7 @@ def report(cfg, threshold=None, robust_definition=None, compare_threshold=None, 
         compare = load_delineation(delineate(cfg, compare_threshold, robust_definition, log))
         compare_label = f"accumulated cost threshold = {compare_threshold:g}"
     if data["sensitivity"] is None:
-        log("Report: no sensitivity test found (python cli.py sensitivity <project>); the sensitivity panel is left out.")
+        log("Report: no sensitivity analysis found (python cli.py sensitivity <project>); the sensitivity panel is left out.")
     basemap = Basemap(cfg.path(cfg.cost.file), data["paths"].crs)
     r = cfg.report
     breakpoints = {name: tuple(years) for name, years in r.breakpoints.items()}
@@ -431,15 +431,15 @@ def settings_text(folder):
               "", "Population delineation:",
               f"  Accumulated cost threshold: {dln['settings']['threshold']:g} (Q{d['threshold_quantile']:.3f}); "
               f"paths kept: {d['paths_kept']}",
-              f"  Robust population: median observations per year > {dln['settings']['robust_definition']:g}",
+              f"  Robust population definition: median observations per year > {dln['settings']['robust_definition']:g}",
               f"  Populations: {d['populations']}; isolated observations: {d['isolated_observations']}"]
     tests = sorted(glob.glob(os.path.join(paths_dir, "sensitivity*.manifest.json")))
     if tests:
-        lines += ["", "Sensitivity test:"]
+        lines += ["", "Sensitivity analysis:"]
         for path in tests:
             s = read_manifest(path)["settings"]
             lines.append(f"  {os.path.basename(path).replace('.manifest.json', '.csv')}: {s['steps']} thresholds "
-                         f"from {s['thresholds_from']:g} to {s['thresholds_to']:g}, robust definitions "
+                         f"from {s['thresholds_from']:g} to {s['thresholds_to']:g}, robust population definitions "
                          f"{min(s['robust_definitions']):g}-{max(s['robust_definitions']):g}")
     lines += ["", f"Code version: {dln['code_version']}; created {dln['created']}"]
     return "\n".join(lines)

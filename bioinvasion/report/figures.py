@@ -410,7 +410,7 @@ def plot_cumulative_distance(ax, data, colours, breakpoints):
 
 def figure_sensitivity(data, basemap, threshold_value, robust_definition, compare=None, compare_label=None,
                        split_at=None):
-    """Fig. 5. Panels without data (sensitivity test not run, no comparison run) are left out."""
+    """Fig. 5. Panels without data (sensitivity analysis not run, no comparison run) are left out."""
     has_sens = data["sensitivity"] is not None
     if split_at is not None and has_sens and not (data["sensitivity"]["threshold"].min() < split_at
                                                   < data["sensitivity"]["threshold"].max()):

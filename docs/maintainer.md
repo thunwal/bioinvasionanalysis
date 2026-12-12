@@ -13,8 +13,8 @@ Everything about keeping the code correct and running. The [README](../README.md
 
 ```bash
 python -m pytest              # about 30 s
-python -m pytest -m slow      # additionally the full sensitivity test of the paper (several minutes);
-                              # needed if anything in bioinvasion/core or the sensitivity test changed
+python -m pytest -m slow      # additionally the full sensitivity analysis of the paper (several minutes);
+                              # needed if anything in bioinvasion/core or the sensitivity analysis changed
 ```
 
 - `tests/test_regression.py` runs the current code on the input data of the paper and compares every result with

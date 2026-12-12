@@ -10,10 +10,9 @@ dash.register_page(__name__, path="/", order=0, name="Overview", title="Overview
 FIGURE_WIDTH, FIGURE_HEIGHT = 1285, 1134
 AREAS = [((735, 28, 1108, 372), "/cost", "1 Cost surface"),
          ((250, 5, 664, 372), "/observations", "2 Observation data"),
-         ((240, 443, 538, 803), "/observations", "2 Observation data"),
-         ((594, 443, 891, 778), "/thresholds", "3 Parameters"),
-         ((946, 443, 1244, 778), "/thresholds", "3 Parameters"),
-         ((600, 874, 1232, 1126), "/thresholds", "3 Parameters")]
+         ((240, 443, 538, 803), "/leastcost", "3 Least-cost modelling"),
+         # one area for the four images of page 4: delineation, distance regression and both outputs
+         ((594, 443, 1244, 1126), "/populations", "4 Populations and expansion rates")]
 
 
 def area(box, href, title):

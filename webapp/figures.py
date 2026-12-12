@@ -54,7 +54,7 @@ SENSITIVITY_GRAPH_CONFIG = {"edits": {"shapePosition": True}, "scrollZoom": Fals
 
 def sensitivity_figure(sens, bars=(), title=""):
     """
-    Two panels against the threshold, one colour per robust definition (clicking a legend entry toggles both lines):
+    Two panels against the threshold, one colour per robust population definition (clicking a legend entry toggles both lines):
     top the average expansion rate of robust populations, bottom the number of robust populations.
     'bars' = draggable vertical bars, a list of (x, label, colour), as layout.shapes[0], [1], ...; e.g. "from" and
     "to" of the high-resolution range, or the threshold. They span both panels. With SENSITIVITY_GRAPH_CONFIG every
@@ -90,7 +90,7 @@ def sensitivity_figure(sens, bars=(), title=""):
     n_max = sens["num_groups_robust"].max()
     n_max = float(n_max) if np.isfinite(n_max) and n_max > 0 else 1.0
     fig.update_layout(height=480, margin=dict(l=50, r=10, t=40 if title else 25, b=40), template="simple_white",
-                      title=title, legend=dict(title="Robust definition:<br>median obs./year"),
+                      title=title, legend=dict(title="Robust population definition:<br>median obs./year"),
                       hovermode="closest", dragmode=False)
     fig.update_xaxes(range=[t_min - x_pad, t_max + x_pad], fixedrange=True)
     fig.update_xaxes(title="Accumulated cost threshold", row=2, col=1)

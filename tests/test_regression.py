@@ -6,7 +6,7 @@ repository). They are not part of this repository. Every intended difference to 
 explained in tests/REFERENCE.md; this file checks exactly those differences and nothing else.
 
 Run:  python -m pytest tests            (fast, ~10 s)
-      python -m pytest tests -m slow    (full sensitivity test as in the paper, several minutes)
+      python -m pytest tests -m slow    (full sensitivity analysis as in the paper, several minutes)
 """
 import os
 import numpy as np
@@ -28,7 +28,7 @@ COST = os.path.join(REF_DIR, "sdm_esri-102031_inverted_scaled-0-1.tif")
 STANDARD = {"observation_year": "year", "country": "location"}  # column names in the reference -> standard schema
 START_YEAR, END_YEAR = 2008, 2024
 THRESHOLD = 4.4          # absolute accumulated cost
-SENSITIVITY_THRESHOLDS = np.arange(6793) * 0.01  # 0 to 67.92, as in the published sensitivity test
+SENSITIVITY_THRESHOLDS = np.arange(6793) * 0.01  # 0 to 67.92, as in the published sensitivity analysis
 ROBUST_STEPS = np.arange(5, 16, 1)
 
 pytestmark = pytest.mark.skipif(not os.path.exists(REF_GPKG), reason=f"reference data not found in {REF_DIR}")
@@ -154,8 +154,8 @@ def test_expansion_rates(new):
 @pytest.mark.slow
 def test_sensitivity(tmp_path_factory):
     """
-    The number of populations per threshold does not depend on the expansion rate method or the robust definition,
-    so it must equal the published sensitivity test. The robust columns are compared in REFERENCE.md, difference 3.
+    The number of populations per threshold does not depend on the expansion rate method or the robust population definition,
+    so it must equal the published sensitivity analysis. The robust columns are compared in REFERENCE.md, difference 3.
     """
     cur = run_pipeline(str(tmp_path_factory.mktemp("sensitivity")), sensitivity=True)["sensitivity"]
     old = pd.read_csv(REF_SENSITIVITY)

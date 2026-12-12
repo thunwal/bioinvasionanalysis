@@ -28,7 +28,7 @@ Please cite the paper if you use this tool. Version 1.1.0 of this repository is 
 2. **Least-cost paths**: observations on cells that cannot be crossed (NoData, e.g. sea) are removed, and only the
    earliest observation per cost surface cell is kept. Year by year, each observation is connected to the nearest
    observation of an earlier year by the path of least accumulated cost through the cost surface.
-3. **Sensitivity test**: populations are delineated for many accumulated cost thresholds (first an overview over all
+3. **Sensitivity analysis**: populations are delineated for many accumulated cost thresholds (first an overview over all
    thresholds, then, over a range you choose, a high-resolution run), and the resulting expansion rates are compared.
 4. **Populations**: you choose the threshold. Paths with an accumulated cost at or above it are removed, as such
    connections are unlikely to result from spread through the landscape. Observations still connected by paths form
@@ -39,8 +39,8 @@ Please cite the paper if you use this tool. Version 1.1.0 of this repository is 
    population's first observation reached so far is determined; the expansion rate is the slope of a linear
    regression of these distances on the year.
 
-The decisions that shape the results (threshold, robust definition, years, the range of the high-resolution
-sensitivity test) are always yours; the tool makes no suggestions. Every result records the settings it was made
+The decisions that shape the results (threshold, robust population definition, years, the range of the high-resolution
+sensitivity analysis) are always yours; the tool makes no suggestions. Every result records the settings it was made
 with.
 
 ## Input data
@@ -73,7 +73,7 @@ paper used an inverted species distribution model).
 
 - populations (GeoPackage: paths and observations with their population), expansion rates and cumulative distances
   (CSV)
-- the sensitivity test (CSV)
+- the sensitivity analysis (CSV)
 - the figures and tables of the paper, and plain-language checks of the chosen threshold
 - one map per year end (PNG)
 - `settings.txt`: all settings and numbers of the analysis in words, for the methods section
@@ -96,7 +96,8 @@ python -m pip install -r requirements-dev.txt
 python -m webapp                               # then open http://127.0.0.1:8050
 ```
 
-An overview page and four steps: cost surface, observations, thresholds, export (one zip file with all results).
+An overview page and five steps: cost surface, observation data, least-cost modelling, populations and expansion
+rates, export (one zip file with all results).
 
 ### Demo notebook
 
@@ -111,7 +112,7 @@ into that folder.
 1. `python cli.py init ~/projects/myspecies` writes a commented `project.toml`.
 2. Set the observations (`[data]`) and the cost surface (`[cost]`).
 3. `python cli.py sensitivity ~/projects/myspecies` imports the observations, calculates the least-cost paths and
-   runs the sensitivity test overview. Look at the overview and run a high-resolution
+   runs the sensitivity analysis overview. Look at the overview and run a high-resolution
    test over a range of your choice: add `--from <a> --to <b> --step <s>` (or set `[sensitivity] fine_from`,
    `fine_to` and `fine_step`).
 4. Choose the threshold and run

@@ -1,6 +1,6 @@
 """
 Helps the scientist choose the accumulated cost threshold: plain-language checks of a delineation and of the chosen
-threshold in the light of the sensitivity test. Every check states what it is based on. Messages are (level, Markdown text) with level one of
+threshold in the light of the sensitivity analysis. Every check states what it is based on. Messages are (level, Markdown text) with level one of
 "ok", "info", "warn" or "tip"; the CLI prints them, the web app shows them as coloured notes.
 """
 import numpy as np
@@ -18,7 +18,7 @@ def nice_step(x):
 
 
 def coarse_thresholds(costs, steps):
-    """Thresholds of the sensitivity test overview: 0 to the highest accumulated cost, in about 'steps' round steps."""
+    """Thresholds of the sensitivity analysis overview: 0 to the highest accumulated cost, in about 'steps' round steps."""
     step = nice_step(np.max(costs) / steps)
     return np.arange(0, np.max(costs) + step, step).round(12), step
 
@@ -47,12 +47,12 @@ def suggest_breakpoints(years, distances):
 
 
 def sensitivity_checks(sens, threshold):
-    """Notes on the chosen threshold in the light of the sensitivity test."""
+    """Notes on the chosen threshold in the light of the sensitivity analysis."""
     msgs = []
     tmin, tmax = sens["threshold"].min(), sens["threshold"].max()
     if not tmin <= threshold <= tmax:
         msgs.append(("warn", f"The threshold {fmt(threshold)} lies **outside the tested range** {fmt(tmin)}–"
-                             f"{fmt(tmax)}, so the sensitivity test says nothing about it."))
+                             f"{fmt(tmax)}, so the sensitivity analysis says nothing about it."))
     return msgs
 
 

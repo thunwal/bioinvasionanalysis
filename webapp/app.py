@@ -63,7 +63,7 @@ def reset_session(_, job):
 def poll_tasks(_, job, pathname, old_download, old_compute):
     """
     Reads the task states from the job folder (stores are only updated when something changed). Polling stops when no
-    task is running; the pages start it again with a task. Opens page 3 when the computation has just finished.
+    task is running; the pages start it again with a task. Opens page 4 when the computation has just finished.
     """
     if not jobs.exists(job):
         return None, None, True, dash.no_update
@@ -72,15 +72,16 @@ def poll_tasks(_, job, pathname, old_download, old_compute):
     finished = (old_compute or {}).get("state") == "running" and (compute or {}).get("state") == "done"
     return (dash.no_update if download == old_download else download,
             dash.no_update if compute == old_compute else compute,
-            not running, "/thresholds" if finished and pathname == "/observations" else dash.no_update)
+            not running, "/populations" if finished and pathname == tasks.PAGES["compute"][0] else dash.no_update)
 
 
 @dash.callback(Output("task-banner", "children"), Input("status-download", "data"), Input("status-compute", "data"),
                Input("url", "pathname"))
 def task_banner(download, compute, pathname):
-    """On the other pages: shows that a task of page 2 is running."""
+    """On the other pages: shows that a task is running, with a link to its page."""
     for task, s in (("download", download), ("compute", compute)):
-        if s and s["state"] == "running" and pathname != "/observations":
+        path, name = tasks.PAGES[task]
+        if s and s["state"] == "running" and pathname != path:
             return html.Div([ui.busy(f"{tasks.LABELS[task]}: {s['message']}", s.get("done"), s.get("total")),
-                             dcc.Link("2 Observation data", href="/observations")], className="banner")
+                             dcc.Link(name, href=path)], className="banner")
     return None

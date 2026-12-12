@@ -37,7 +37,7 @@ class SensitivityConfig:
     robust_step: float = 1
     coarse_steps: int = 200                 # overview: 0 to the highest accumulated cost in about this many steps
     fine_steps: int = 1000                  # web app: the proposed step gives about this many steps in the chosen range
-    fine_from: float | None = None          # set all three to run a high-resolution sensitivity test over this range
+    fine_from: float | None = None          # set all three to run a high-resolution sensitivity analysis over this range
     fine_to: float | None = None
     fine_step: float | None = None
 
@@ -45,7 +45,7 @@ class SensitivityConfig:
 @dataclass
 class DelineationConfig:
     threshold: float | None = None          # accumulated cost threshold (absolute value); paths at or above it are removed
-    robust_definition: float = 10           # robust population: median observations per year above this value
+    robust_definition: float = 10           # robust population definition: median observations per year above this value
 
 
 @dataclass
@@ -164,13 +164,13 @@ robust_to = 15
 robust_step = 1
 coarse_steps = 200          # overview: 0 to the highest accumulated cost in about this many steps
 fine_steps = 1000           # web app: the proposed step gives about this many steps in the chosen range
-# fine_from = 3             # high-resolution sensitivity test: look at the overview first, then set all three
+# fine_from = 3             # high-resolution sensitivity analysis: look at the overview first, then set all three
 # fine_to = 15
 # fine_step = 0.01
 
 [delineation]
-# threshold = 4.4           # accumulated cost threshold; choose it after looking at the sensitivity test
-robust_definition = 10      # robust population: more than 10 median observations per year
+# threshold = 4.4           # accumulated cost threshold; choose it after looking at the sensitivity analysis
+robust_definition = 10      # robust population definition: more than 10 median observations per year
 
 [report]
 formats = ["png"]           # e.g. ["png", "pdf", "tiff"]

@@ -1,5 +1,5 @@
 """
-Long tasks of the web app (iNaturalist download, paths and sensitivity test). Each task runs as its own process
+Long tasks of the web app (iNaturalist download, paths and sensitivity analysis). Each task runs as its own process
 (python -m webapp.tasks <task> <job>) and writes its state to <job>/tasks/<task>.json. The pages read that file,
 so a task keeps running, and its progress stays visible, when the user reloads the page or opens other pages.
 One task per job at a time.
@@ -19,7 +19,9 @@ import psutil
 from webapp import jobs
 
 TASKS = ("download", "compute")
-LABELS = {"download": "iNaturalist download", "compute": "Least-cost paths and sensitivity test"}
+LABELS = {"download": "iNaturalist download", "compute": "Least-cost paths and sensitivity analysis"}
+# The page on which each task is started and shown: (path, name)
+PAGES = {"download": ("/observations", "2 Observation data"), "compute": ("/leastcost", "3 Least-cost modelling")}
 
 
 def _path(job, task):
@@ -124,10 +126,10 @@ def run_compute(job, r):
 
         def sensitivity_progress(i, n):
             if i % 5 == 0 or i == n:
-                r.progress(f"Sensitivity test: {i} of {n} thresholds", i, n)
+                r.progress(f"Sensitivity analysis: {i} of {n} thresholds", i, n)
 
         pipeline.sensitivity_test(cfg, log=r.log, progress=sensitivity_progress)
-    r.finish("done", "Least-cost paths and sensitivity test overview are ready.")
+    r.finish("done", "Least-cost paths and sensitivity analysis overview are ready.")
 
 
 def main(task, job):

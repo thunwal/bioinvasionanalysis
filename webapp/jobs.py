@@ -22,7 +22,7 @@ JOB_TTL_HOURS = 24
 MAX_UPLOAD_MB = 50
 MAX_CELLS = 2_000_000          # raster cells of an uploaded cost surface
 MAX_OBSERVATIONS = 50_000      # observations after import; iNaturalist queries with more are refused before download
-MAX_RUNNING = 2                # concurrent path and sensitivity test computations on the server
+MAX_RUNNING = 2                # concurrent path and sensitivity analysis computations on the server
 
 DEMO_SURFACES = {
     "terrain5km": ("Demo cost surface (Europe, 5 km resolution, based on elevation only, costs increase with elevation)",
@@ -116,6 +116,11 @@ def write_config(job, changes):
 
 def config(job):
     return load_config(job_dir(job))
+
+
+def has_presence(job):
+    """True when observations have been imported."""
+    return os.path.exists(os.path.join(job_dir(job), "presence", "presence.gpkg"))
 
 
 def import_observations(job, log=print, progress=None):

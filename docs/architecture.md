@@ -23,7 +23,7 @@
 
 `webapp/app.py` creates the Dash app; each page in `webapp/pages/` contains its layout and its callbacks, and calls
 only `pipeline` (and `sources` for file checks). A session's state is not kept in memory but in its job folder
-(`webapp/jobs.py`), which is a normal project folder. The iNaturalist download and "Compute" (paths and sensitivity test)
+(`webapp/jobs.py`), which is a normal project folder. The iNaturalist download and "Compute" (paths and sensitivity analysis)
 run as tasks (`webapp/tasks.py`): separate processes that write their state to `<job>/tasks/<task>.json`, which the pages
 read every second, so they survive a page reload. The shorter steps of pages 3 and 4 (high-resolution sensitivity
 test, export) run as Dash *background callbacks*. Computations are limited to two at a time on the server.
@@ -40,7 +40,7 @@ Callbacks are plain functions: to debug one, call the pipeline function it uses 
 | add a setting | `bioinvasion/config.py` (dataclass + template), then use it in `pipeline.py` |
 | change output file names or folders | `bioinvasion/pipeline.py` |
 | change a figure or table | `bioinvasion/report/figures.py` |
-| change the suggested sensitivity test range or the checks | `bioinvasion/report/insights.py` |
+| change the suggested sensitivity analysis range or the checks | `bioinvasion/report/insights.py` |
 | add a command line option | `cli.py` |
 | change a page of the web app | `webapp/pages/<page>.py` (layout at the top, callbacks below) |
 | change the pictures of the method | `webapp/assets/*.svg` (SVG, because Hugging Face rejects binary files); clickable areas: `webapp/pages/overview.py` |
@@ -86,5 +86,5 @@ paths). The manifest also shows which settings and inputs the existing results w
 
 `tests/test_regression.py` runs the published analysis through `pipeline` and compares every output with the paper.
 `tests/REFERENCE.md` lists each intended difference with its reason. Before merging any change: `python -m pytest`
-(and `python -m pytest -m slow` if the sensitivity test is affected). If a result changes on purpose, change the test in the same
+(and `python -m pytest -m slow` if the sensitivity analysis is affected). If a result changes on purpose, change the test in the same
 commit and add a section to `REFERENCE.md`.

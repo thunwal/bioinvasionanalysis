@@ -98,3 +98,18 @@ with the published version (details and numbers in [tests/REFERENCE.md](tests/RE
 - On all pages, buttons (and the cost surface choice and year fields) are greyed out while their step cannot start,
   with the reason next to them: a missing earlier step, invalid values, or a download or computation still running.
 - Results: no changes.
+
+## Web app: least-cost modelling on its own page
+- "Years to analyse" and "Compute" moved from page 2 to a new page **3 Least-cost modelling** (`/leastcost`), so that
+  each page is one step of the method. "Parameters" and "Export" are now pages 4 and 5. In the overview figure, the
+  sequential least-cost modelling panel leads to the new page.
+- Results: no changes.
+
+## Web app: page 4 renamed, consistent wording
+- Page 4 "Parameters" is now **4 Populations and expansion rates** (`/populations`, `webapp/pages/populations.py`),
+  named after what it produces, like the other pages.
+- Wording follows the paper: "sensitivity analysis" (was "sensitivity test") and "robust population definition" (was
+  also "robust definition") in all text, messages and `settings.txt`; function names, the `sensitivity` command, the
+  settings and the file names are unchanged. The two runs are called "overview" and "high-resolution" everywhere.
+- Page 4 no longer describes the threshold as a "dispersal cost": a path can span several years.
+- Results: no changes.
