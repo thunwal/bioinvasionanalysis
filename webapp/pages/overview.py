@@ -25,7 +25,7 @@ def area(box, href, title):
 
 layout = html.Div([
     html.H2("Overview"),
-    dcc.Markdown("This app reconstructs how a non-native species may has spread. From observations and a cost "
+    dcc.Markdown("This app reconstructs how a non-native species may have spread. From observations and a cost "
                  "surface, it connects the observations by least-cost paths, delineates populations, and calculates "
                  "their expansion rates. The figure shows the methodology with the example *Megachile sculpturalis*. "),
     dcc.Link("Start: 1 Cost surface →", href="/cost", className="next"),

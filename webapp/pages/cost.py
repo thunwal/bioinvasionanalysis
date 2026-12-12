@@ -22,11 +22,12 @@ layout = html.Div(id="cost-page", children=[
     ui.method_panel(
         [("panel_suitability.svg", "Map of environmental suitability, from which a cost surface can be derived")],
         "The cost surface, also referred to as resistance surface, represents a landscape as a raster surface, "
-        "where movement is impeded to varying degrees. Impassable barriers can be encoded as NoData cells.\n\n"
-        "It can be derived from an environmental suitability map (pictured) by reprojecting, clipping, inverting "
-        "(high suitability becomes low cost) and rescaling the values. This is done before using the app."),
-    dcc.Markdown("Requirements: GeoTIFF, projected coordinate reference system (metres), square cells, "
-                 f"at most {jobs.MAX_CELLS:,} cells. Use a projection which minimises spatial distortion for your area of interest."),
+        "where movement is impeded to varying degrees. One possible approach to create the raster is to invert the "
+        "values of an environmental suitability map, so that high suitability becomes low cost. "
+        "This needs to be done before using the app. Alternatively, you may use our simplified demo cost surface."),
+    dcc.Markdown("Requirements:\n\n GeoTIFF, projected coordinate reference system (metres), square cells, "
+                 f"at most {jobs.MAX_CELLS:,} cells. Use a projection which minimises spatial distortion for your area of "
+                 "interest.\n\n How would you like to proceed:"),
     dcc.RadioItems(id="cost-choice", options=choice_options(False)),
     html.Div(id="cost-hint", className="hint"),
     html.Div(id="cost-upload-box", hidden=True, children=dcc.Upload(

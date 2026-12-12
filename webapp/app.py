@@ -27,7 +27,7 @@ app.layout = html.Div([
     dcc.Location(id="task-nav", refresh="callback-nav"),
     html.Header([
         html.H1("Bioinvasion analysis"),
-        html.P(["Expansion dynamics of non-native species with sequential least-cost modelling, following ",
+        html.P(["Analyse the expansion dynamics of non-native species with sequential least-cost modelling, following ",
                 ui.paper_link(),
                 ". Results of a session are kept for 24 hours. ",
                 html.A("Reset session.", id="reset-session", href="#", title="Delete all files and results of this "
