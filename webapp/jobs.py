@@ -110,8 +110,10 @@ def write_config(job, changes):
     for section, values in settings.items():
         lines.append(f"\n[{section}]")
         lines += [f"{k} = {_toml_value(v)}" for k, v in values.items() if not isinstance(v, dict)]
-    with open(os.path.join(job_dir(job), "project.toml"), "w", encoding="utf-8") as f:
+    path = os.path.join(job_dir(job), "project.toml")
+    with open(f"{path}.{uuid.uuid4().hex}.tmp", "w", encoding="utf-8") as f:
         f.write("\n".join(lines) + "\n")
+    os.replace(f.name, path)  # readers never see a half-written file (two callbacks may save at the same time)
 
 
 def config(job):

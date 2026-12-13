@@ -74,8 +74,10 @@ with sync_playwright() as p:
 
     page.click("text=5 Export")
     page.wait_for_selector("#exp-current .msg")
-    with page.expect_download(timeout=300000) as dl:
-        page.click("#exp-build")
+    page.click("#exp-build")
+    page.wait_for_selector("#exp-link", timeout=300000)
+    with page.expect_download() as dl:
+        page.click("#exp-link")
     path = os.path.join(out, "results.zip")
     dl.value.save_as(path)
     step(f"export: {os.path.getsize(path):,} bytes")

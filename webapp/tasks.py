@@ -1,10 +1,12 @@
 """
-Long tasks of the web app (iNaturalist download, paths and sensitivity analysis). Each task runs as its own process
-(python -m webapp.tasks <task> <job>) and writes its state to <job>/tasks/<task>.json. The pages read that file,
-so a task keeps running, and its progress stays visible, when the user reloads the page or opens other pages.
-One task per job at a time.
+Long tasks of the web app (iNaturalist download, paths and sensitivity analysis, high-resolution sensitivity
+analysis, zip export). Each task runs as its own process (python -m webapp.tasks <task> <job>) and writes its state to
+<job>/tasks/<task>.json. The pages read that file every second (app.py: poll_tasks), so a task keeps running, and its
+progress stays visible, when the user reloads the page, opens other pages, or a single request of the browser is lost
+(which happens behind the proxy of Hugging Face Spaces). One task per job at a time.
 
 Status file: {"state": "running" | "done" | "error", "message": ..., "done": i, "total": n, "log": [...],
+              "params": {...} (settings given by the page), "file": ... (export: the zip),
               "pid": ..., "started": ..., "updated": ...}
 A "running" task whose process no longer exists (e.g. after a server restart) is reported as "error".
 """
@@ -18,10 +20,15 @@ import psutil
 
 from webapp import jobs
 
-TASKS = ("download", "compute")
-LABELS = {"download": "iNaturalist download", "compute": "Least-cost paths and sensitivity analysis"}
+# In the order of the method: starting a task forgets the states of the later ones, whose results it makes outdated.
+TASKS = ("download", "compute", "fine", "export")
+LABELS = {"download": "iNaturalist download", "compute": "Least-cost paths and sensitivity analysis",
+          "fine": "High-resolution sensitivity analysis", "export": "Zip file export"}
+POLL_RUNNING_MS = 1000  # how often the pages read the task states while a task runs
+POLL_IDLE_MS = 5000     # ... and otherwise: notices a task whose start reply was lost on the way to the browser
 # The page on which each task is started and shown: (path, name)
-PAGES = {"download": ("/observations", "2 Observation data"), "compute": ("/leastcost", "3 Least-cost modelling")}
+PAGES = {"download": ("/observations", "2 Observation data"), "compute": ("/leastcost", "3 Least-cost modelling"),
+         "fine": ("/populations", "4 Populations and expansion rates"), "export": ("/export", "5 Export")}
 
 
 def _path(job, task):
@@ -67,17 +74,27 @@ def active(job):
 
 
 def clear(job, task):
-    """Forgets a task's status, e.g. the results of 'compute' after new observations were imported."""
+    """Forgets a task's status, e.g. the export after another threshold was chosen."""
     if os.path.exists(_path(job, task)):
         os.remove(_path(job, task))
 
 
-def start(job, task):
-    """Starts a task. The settings it uses must already be in the job's project.toml."""
+def clear_from(job, task):
+    """Forgets the status of a task and of all later tasks, e.g. after new observations were imported."""
+    for t in TASKS[TASKS.index(task):]:
+        clear(job, t)
+
+
+def start(job, task, params=None):
+    """
+    Starts a task. The settings it uses must already be in the job's project.toml; params are settings that are not
+    (e.g. the range of the high-resolution sensitivity analysis).
+    """
     running = active(job)
     if running:
         raise jobs.Busy(f"Please wait until the {LABELS[running]} is finished.")
-    _write(job, task, {"state": "running", "message": "Starting...", "started": time.time()})
+    clear_from(job, task)
+    _write(job, task, {"state": "running", "message": "Starting...", "started": time.time(), "params": params or {}})
     # The task's process writes its pid into the status file itself.
     subprocess.Popen([sys.executable, "-u", "-m", "webapp.tasks", task, job], cwd=jobs.REPO, start_new_session=True)
 
@@ -104,8 +121,8 @@ class Reporter:
         self.log_lines.append(msg)
         self.update()
 
-    def finish(self, state, message):
-        self.status.update(state=state, message=message, log=self.log_lines, done=None, total=None)
+    def finish(self, state, message, **values):
+        self.status.update(values, state=state, message=message, log=self.log_lines, done=None, total=None)
         _write(self.job, self.task, self.status)
 
 
@@ -132,13 +149,30 @@ def run_compute(job, r):
     r.finish("done", "Least-cost paths and sensitivity analysis overview are ready.")
 
 
+def run_fine(job, r):
+    from bioinvasion import pipeline
+    p = r.status["params"]
+    with jobs.running(job):
+        r.progress("Sensitivity analysis: starting...")
+        pipeline.sensitivity_test(jobs.config(job), p["from"], p["to"], p["step"], log=r.log, progress=lambda i, n: r.progress(
+            f"Sensitivity analysis: {i} of {n} thresholds", i, n))
+    r.finish("done", "High-resolution sensitivity analysis is ready.")
+
+
+def run_export(job, r):
+    from bioinvasion import pipeline
+    r.progress("Creating figures, tables and year maps...")
+    zip_path = pipeline.export(jobs.config(job), log=r.log)
+    r.finish("done", "The zip file is ready.", file=zip_path)
+
+
 def main(task, job):
     r = Reporter(job, task)
     try:
-        {"download": run_download, "compute": run_compute}[task](job, r)
+        {"download": run_download, "compute": run_compute, "fine": run_fine, "export": run_export}[task](job, r)
     except Exception as e:
         r.log(f"Stopped: {type(e).__name__}: {e}")
-        r.finish("error", f"{'Download' if task == 'download' else 'Computation'} stopped: {e}")
+        r.finish("error", f"{LABELS[task]} stopped: {e}")
 
 
 if __name__ == "__main__":

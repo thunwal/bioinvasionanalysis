@@ -14,7 +14,7 @@ from dash import Input, Output, Patch, State, callback, dash_table, dcc, html
 from bioinvasion import pipeline
 from bioinvasion.report import insights
 from bioinvasion.report.figures import population_table
-from webapp import figures, jobs, ui
+from webapp import figures, jobs, tasks, ui
 
 dash.register_page(__name__, path="/populations", order=4, name="4 Populations and expansion rates",
                    title="Populations and expansion rates")
@@ -48,11 +48,10 @@ layout = html.Div(id="pop-page", children=[
     dcc.Markdown(id="pop-coarse-text"),
     dcc.Graph(id="pop-coarse", config=figures.SENSITIVITY_GRAPH_CONFIG),
     html.Div(className="row", children=[
-        # debounce in seconds: the value counts when typing pauses (or the field is left), so that the button state
-        # is up to date when the button is tapped
-        html.Label("From"), dcc.Input(id="pop-from", type="number", debounce=0.5),
-        html.Label("to"), dcc.Input(id="pop-to", type="number", debounce=0.5),
-        html.Label("step"), dcc.Input(id="pop-step", type="number", debounce=0.5),
+        # No debounce: the value counts with every keystroke, so a click right after typing uses what is shown
+        html.Label("From"), dcc.Input(id="pop-from", type="number"),
+        html.Label("to"), dcc.Input(id="pop-to", type="number"),
+        html.Label("step"), dcc.Input(id="pop-step", type="number"),
         html.Button("Run high-resolution analysis", id="pop-rerun", disabled=True),
         html.Span(id="pop-rerun-hint", className="hint")]),
     html.Div(id="pop-rerun-progress"),
@@ -62,9 +61,9 @@ layout = html.Div(id="pop-page", children=[
                      "or type the value below. Then click \"Show populations\"."),
         dcc.Graph(id="pop-fine", config=figures.SENSITIVITY_GRAPH_CONFIG),
         html.Div(className="row", children=[
-            html.Label("Threshold"), dcc.Input(id="pop-threshold", type="number", debounce=0.5),
+            html.Label("Threshold"), dcc.Input(id="pop-threshold", type="number"),
             html.Label("Robust population definition: median observations per year above"),
-            dcc.Input(id="pop-robust", type="number", value=10, min=0, debounce=0.5),
+            dcc.Input(id="pop-robust", type="number", value=10, min=0),
             html.Button("Show populations", id="pop-apply", disabled=True),
             html.Span(id="pop-apply-hint", className="hint")])]),
     dcc.Loading(html.Div(id="pop-result")),
@@ -99,13 +98,12 @@ def rerun_problem(start, end, step):
     return ""
 
 
-@callback(Output("pop-rerun", "disabled", allow_duplicate=True), Output("pop-rerun-hint", "children"),
+@callback(Output("pop-rerun", "disabled"), Output("pop-rerun-hint", "children"),
           Output("pop-apply", "disabled"), Output("pop-apply-hint", "children"),
           Input("pop-from", "value"), Input("pop-to", "value"), Input("pop-step", "value"),
           Input("pop-threshold", "value"), Input("pop-robust", "value"), Input("pop-missing", "children"),
-          Input("status-download", "data"), Input("status-compute", "data"), State("job", "data"),
-          prevent_initial_call="initial_duplicate")
-def buttons(start, end, step, threshold, robust, _, __, ___, job):
+          Input("task-state", "data"), State("job", "data"))
+def buttons(start, end, step, threshold, robust, _, __, job):
     """Buttons are only active when their step can start; the hint says why not."""
     missing = "" if has_coarse_test(job) else "Please compute paths and the sensitivity analysis first (page 3)."
     rerun = ui.wait_hint(job) or missing or rerun_problem(start, end, step)
@@ -211,25 +209,40 @@ def move_bars(start, end):
     return fig
 
 
-@callback(Output("pop-refresh", "data"), Input("pop-rerun", "n_clicks"), State("pop-from", "value"),
-          State("pop-to", "value"), State("pop-step", "value"), State("job", "data"), background=True,
-          progress=[Output("pop-rerun-progress", "children")],
-          running=[(Output("pop-rerun", "disabled"), True, False)], prevent_initial_call=True)
-def rerun(set_progress, n, start, end, step, job):
-    problem = ui.wait_hint(job) or rerun_problem(start, end, step)  # the button is greyed out then; checked again
-    if problem:
-        set_progress(ui.error(problem))
-        return dash.no_update
-    set_progress(ui.busy("Sensitivity analysis: starting..."))
+@callback(Output("status-fine", "data", allow_duplicate=True), Output("task-poll", "interval", allow_duplicate=True),
+          Output("pop-rerun-progress", "children", allow_duplicate=True), Input("pop-rerun", "n_clicks"),
+          State("pop-from", "value"), State("pop-to", "value"), State("pop-step", "value"), State("job", "data"),
+          prevent_initial_call=True)
+def rerun(n_clicks, start, end, step, job):
+    """Starts the high-resolution sensitivity analysis as a task (webapp/tasks.py)."""
+    if not n_clicks:  # Dash also calls this when the page opens (its outputs are outside the page)
+        return dash.no_update, dash.no_update, dash.no_update
     try:
-        with jobs.running(job):
-            pipeline.sensitivity_test(jobs.config(job), start, end, step, log=ui.Log(), progress=lambda i, total: set_progress(
-                ui.busy(f"Sensitivity analysis: {i} of {total} thresholds", i, total)))
-    except Exception as e:
-        set_progress(ui.error(e))
-        return dash.no_update
-    set_progress(None)
-    return n
+        problem = rerun_problem(start, end, step)  # the button is greyed out then; checked again
+        if problem:
+            raise ValueError(problem)
+        tasks.start(job, "fine", {"from": float(start), "to": float(end), "step": float(step)})
+    except (ValueError, jobs.Busy) as e:
+        return dash.no_update, dash.no_update, ui.error(e)
+    return tasks.status(job, "fine"), tasks.POLL_RUNNING_MS, None
+
+
+@callback(Output("pop-rerun-progress", "children"), Input("status-fine", "data"), State("job", "data"))
+def show_rerun(_, job):
+    """The state of the high-resolution sensitivity analysis (also after reloading the page)."""
+    status = tasks.status(job, "fine") if jobs.exists(job) else None
+    state = (status or {}).get("state")
+    if state == "running":
+        return ui.busy(status["message"], status.get("done"), status.get("total"))
+    if state == "error":
+        return ui.flat(ui.error(status["message"]), ui.log_box(status.get("log")))
+    return None
+
+
+@callback(Output("pop-refresh", "data"), Input("status-fine", "data"), prevent_initial_call=True)
+def rerun_finished(status):
+    """Shows the new high-resolution figure when the task has just finished (show_tests reads it from disk)."""
+    return status["updated"] if (status or {}).get("state") == "done" else dash.no_update
 
 
 @callback(Output("pop-threshold", "value", allow_duplicate=True), Output("pop-fine", "figure", allow_duplicate=True),
@@ -284,6 +297,7 @@ def apply(_, threshold, robust, start, end, job):
     except Exception as e:
         return ui.error(e), dash.no_update, dash.no_update
     jobs.write_config(job, {"delineation": {"threshold": float(threshold), "robust_definition": float(robust)}})
+    tasks.clear(job, "export")  # its zip file belongs to the previous threshold
     sens = coarse if fine is None else fine
     checks = insights.delineation_checks(data) + insights.sensitivity_checks(sens, float(threshold))
     rates = data["rates"]

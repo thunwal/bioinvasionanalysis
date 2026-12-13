@@ -113,3 +113,21 @@ with the published version (details and numbers in [tests/REFERENCE.md](tests/RE
   settings and the file names are unchanged. The two runs are called "overview" and "high-resolution" everywhere.
 - Page 4 no longer describes the threshold as a "dispersal cost": a path can span several years.
 - Results: no changes.
+
+## Web app: long steps survive lost requests
+- On Hugging Face Spaces the proxy sometimes answers a single request with HTTP 502. The high-resolution sensitivity
+  analysis (page 4) and the export (page 5) ran as Dash background callbacks, which stop following their
+  computation after one failed request: the progress bar froze. If the reply to a "Compute" click got lost, nothing
+  was shown at all.
+- Both now run as tasks like the download and "Compute" (`webapp/tasks.py`): their state is in the job folder, the
+  pages read it every second while a task runs and every 5 seconds otherwise, so a lost request is repeated by the
+  next one, a reload shows the progress again, and their log appears in the server log. The zip file is downloaded
+  with a plain link. Dash background callbacks and `diskcache` are no longer used.
+- A click right after typing used the previous values: the fields of page 4 counted only 0.5 s after typing, and
+  "Compute" on page 3 read the years from the saved settings, which could still be saved after the click. The fields
+  of page 4 now count with every keystroke, "Compute" takes the years from its fields, and `project.toml` is written
+  atomically, because two callbacks may save it at the same time.
+- Starting a task forgets the states of the later steps (e.g. a new "Compute" removes the old export link);
+  choosing another threshold removes the export link.
+- Results: no changes.
+

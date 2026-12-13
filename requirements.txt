@@ -1,5 +1,5 @@
 # Analysis, command line and web app. Development tools: requirements-dev.txt
-dash[diskcache]
+dash
 geopandas
 gunicorn
 matplotlib

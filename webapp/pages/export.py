@@ -2,8 +2,7 @@
 import dash
 from dash import Input, Output, State, callback, dcc, html
 
-from bioinvasion import pipeline
-from webapp import jobs, ui
+from webapp import jobs, tasks, ui
 
 dash.register_page(__name__, path="/export", order=5, name="5 Export", title="Export")
 
@@ -19,7 +18,6 @@ layout = html.Div(id="exp-page", children=[
                                         html.Span(id="exp-hint", className="hint")]),
     html.Div(id="exp-progress"),
     html.Div(id="exp-result"),
-    dcc.Download(id="exp-download"),
 ])
 
 
@@ -32,10 +30,9 @@ def missing(job):
     return ui.wait_hint(job)
 
 
-@callback(Output("exp-build", "disabled", allow_duplicate=True), Output("exp-hint", "children"),
-          Input("exp-page", "id"), Input("status-download", "data"), Input("status-compute", "data"),
-          State("job", "data"), prevent_initial_call="initial_duplicate")
-def button(_, __, ___, job):
+@callback(Output("exp-build", "disabled"), Output("exp-hint", "children"),
+          Input("exp-page", "id"), Input("task-state", "data"), State("job", "data"))
+def button(_, __, job):
     problem = missing(job)
     return bool(problem), problem
 
@@ -52,18 +49,34 @@ def current(_, job):
                                  f"year above **{d.get('robust_definition', 10):g}**.")])
 
 
-@callback(Output("exp-download", "data"), Output("exp-result", "children"), Input("exp-build", "n_clicks"),
-          State("job", "data"), background=True, progress=[Output("exp-progress", "children")],
-          running=[(Output("exp-build", "disabled"), True, False)], prevent_initial_call=True)
-def build(set_progress, _, job):
-    if missing(job):  # the button is greyed out then; checked again
-        return dash.no_update, ui.error(missing(job))
-    set_progress(ui.busy("Creating figures, tables and year maps..."))
-    log = ui.Log()
+@callback(Output("status-export", "data", allow_duplicate=True), Output("task-poll", "interval", allow_duplicate=True),
+          Output("exp-result", "children", allow_duplicate=True), Input("exp-build", "n_clicks"), State("job", "data"),
+          prevent_initial_call=True)
+def build(n_clicks, job):
+    """Starts the export as a task (webapp/tasks.py); the zip file is then downloaded with a plain link."""
+    if not n_clicks:  # Dash also calls this when the page opens (its outputs are outside the page)
+        return dash.no_update, dash.no_update, dash.no_update
     try:
-        zip_path = pipeline.export(jobs.config(job), log=log)
-    except Exception as e:
-        set_progress(None)
-        return dash.no_update, ui.flat(ui.error(e), ui.log_box(log))
-    set_progress(None)
-    return dcc.send_file(zip_path, filename="bioinvasion_results.zip"), ui.log_box(log)
+        if missing(job):  # the button is greyed out then; checked again
+            raise ValueError(missing(job))
+        tasks.start(job, "export")
+    except (ValueError, jobs.Busy) as e:
+        return dash.no_update, dash.no_update, ui.error(e)
+    return tasks.status(job, "export"), tasks.POLL_RUNNING_MS, None
+
+
+@callback(Output("exp-result", "children"), Output("exp-progress", "children"), Input("status-export", "data"),
+          State("job", "data"))
+def show_build(_, job):
+    """The state of the export (also after reloading the page), with the download link when it is done."""
+    status = tasks.status(job, "export") if jobs.exists(job) else None
+    state = (status or {}).get("state")
+    if state == "running":
+        return None, ui.busy(status["message"])
+    if state == "done":
+        return ui.flat(ui.messages([("ok", status["message"])]),
+                       html.A("Download zip file", href=dash.get_relative_path(f"/download/{job}"), className="next", id="exp-link"),
+                       ui.log_box(status.get("log"))), None
+    if state == "error":
+        return ui.flat(ui.error(status["message"]), ui.log_box(status.get("log"))), None
+    return None, None

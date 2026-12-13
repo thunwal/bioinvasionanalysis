@@ -55,9 +55,9 @@ def show_compute(_, job):
 
 
 @callback(Output("lcp-compute", "disabled"), Output("lcp-compute-hint", "children"), Output("lcp-start", "disabled"),
-          Output("lcp-end", "disabled"), Input("status-download", "data"), Input("status-compute", "data"),
+          Output("lcp-end", "disabled"), Input("task-state", "data"),
           State("job", "data"))
-def buttons(_, __, job):
+def buttons(_, job):
     """The button is only active when the computation can start; the hint says why not."""
     if not jobs.exists(job):
         return True, "", True, True
@@ -72,15 +72,19 @@ def buttons(_, __, job):
 @callback(Output("lcp-years-saved", "children"), Input("lcp-start", "value"), Input("lcp-end", "value"),
           State("job", "data"), prevent_initial_call=True)
 def years(start, end, job):
-    jobs.write_config(job, {"data": {"start_year": int(start) if start else None,
-                                     "end_year": int(end) if end else None}})
+    save_years(job, start, end)
     return "Saved." if start or end else ""
 
 
-@callback(Output("status-compute", "data", allow_duplicate=True), Output("task-poll", "disabled", allow_duplicate=True),
+def save_years(job, start, end):
+    jobs.write_config(job, {"data": {"start_year": int(start) if start else None,
+                                     "end_year": int(end) if end else None}})
+
+
+@callback(Output("status-compute", "data", allow_duplicate=True), Output("task-poll", "interval", allow_duplicate=True),
           Output("lcp-compute-result", "children", allow_duplicate=True), Input("lcp-compute", "n_clicks"),
-          State("job", "data"), prevent_initial_call=True)
-def compute(n_clicks, job):
+          State("lcp-start", "value"), State("lcp-end", "value"), State("job", "data"), prevent_initial_call=True)
+def compute(n_clicks, start, end, job):
     """Starts paths and sensitivity analysis as a task (webapp/tasks.py); page 4 opens when it is done."""
     if not n_clicks:  # Dash also calls this when the page opens (its outputs are outside the page)
         return dash.no_update, dash.no_update, dash.no_update
@@ -88,8 +92,9 @@ def compute(n_clicks, job):
         # Checked before the settings: without an import, [data] is incomplete and its validation message misleads.
         if not jobs.has_presence(job):
             raise ValueError("Please import observations first (page 2).")
+        save_years(job, start, end)  # also here: the click can reach the server before the years() callback
         jobs.config(job)
         tasks.start(job, "compute")
     except (ValueError, jobs.Busy) as e:
         return dash.no_update, dash.no_update, ui.error(e)
-    return tasks.status(job, "compute"), False, None
+    return tasks.status(job, "compute"), tasks.POLL_RUNNING_MS, None

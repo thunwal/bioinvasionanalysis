@@ -71,8 +71,7 @@ def import_now(job, changes):
     if tasks.active(job):
         return ui.error(f"Please wait until the {tasks.LABELS[tasks.active(job)]} is finished.")
     jobs.write_config(job, {"data": changes})
-    tasks.clear(job, "compute")  # its results belong to the previous observations
-    tasks.clear(job, "download")
+    tasks.clear_from(job, "download")  # the results of all tasks belong to the previous observations
     try:
         jobs.import_observations(job, log=ui.Log())
     except (InvalidPresenceData, ValueError) as e:
@@ -114,9 +113,9 @@ def show_download(_, job):
 
 
 @callback(Output("inat-download", "disabled"), Output("inat-hint", "children"), Output("obs-upload", "disabled"),
-          Output("obs-layer-import", "disabled"), Input("status-download", "data"), Input("status-compute", "data"),
+          Output("obs-layer-import", "disabled"), Input("task-state", "data"),
           Input("inat-taxon", "value"), Input("obs-layer", "value"), State("job", "data"))
-def buttons(_, __, taxon, layer, job):
+def buttons(_, taxon, layer, job):
     """Buttons are only active when their step can start; the hint says why not."""
     if not jobs.exists(job):
         return True, "", True, True
@@ -158,7 +157,7 @@ def import_layer(_, layer, job):
     return import_now(job, {"layer": layer})
 
 
-@callback(Output("status-download", "data", allow_duplicate=True), Output("task-poll", "disabled", allow_duplicate=True),
+@callback(Output("status-download", "data", allow_duplicate=True), Output("task-poll", "interval", allow_duplicate=True),
           Output("inat-progress", "children", allow_duplicate=True), Input("inat-download", "n_clicks"),
           State("inat-taxon", "value"), State("inat-options", "value"), State("inat-accuracy", "value"),
           State("job", "data"), prevent_initial_call=True)
@@ -176,8 +175,7 @@ def download(n_clicks, taxon, options, accuracy, job):
         cfg = jobs.config(job)
         if os.path.exists(pipeline.presence_path(cfg)):
             os.remove(pipeline.presence_path(cfg))  # the previous observations are replaced
-        tasks.clear(job, "compute")  # its results belong to the previous observations
-        tasks.start(job, "download")
+        tasks.start(job, "download")  # also forgets the later tasks, whose results belong to the previous observations
     except (ValueError, jobs.Busy) as e:
         return dash.no_update, dash.no_update, ui.error(e)
-    return tasks.status(job, "download"), False, dash.no_update
+    return tasks.status(job, "download"), tasks.POLL_RUNNING_MS, dash.no_update
