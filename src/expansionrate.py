@@ -7,8 +7,11 @@ from shapely.geometry import MultiPoint
 
 def expansion_rate(in_points, year_field, location_field):
     """
-    Calculates the expansion rate for each population by regressing the cumulative maximum distance to the first
-    observation against time, with one value per year (distance regression, see the methods of Rohrbach et al. 2025).
+    Calculates the expansion rate for each population by regressing the distance of the advancing front to the first
+    observation against time (concept: Hui & Richardson 2017, p. 22). The front distance is the cumulative maximum
+    distance per year, so each year with observations contributes exactly one value to the regression.
+    If there are several observations in the first year, their centroid serves as the first observation.
+    The expansion rate is given in CRS units per year (m/year for a metric CRS).
     """
     gdf_points = in_points.dropna(subset=[year_field, 'geometry', 'group_id']).astype({year_field: 'int32', 'group_id': 'string'})
     exp_rates = []
@@ -73,7 +76,7 @@ def expansion_rate(in_points, year_field, location_field):
 
 def expansion_rate_save(in_gpkg, in_points, out_csv_rates, out_csv_rates_details, year_field, location_field):
     """
-    Reads from and writes to GeoPackage, wrapping the expansion_rate() function.
+    Reads the grouped points from GeoPackage and writes the results to CSV, wrapping the expansion_rate() function.
     """
     gdf_points = gpd.read_file(in_gpkg, layer=in_points)
 
@@ -81,7 +84,7 @@ def expansion_rate_save(in_gpkg, in_points, out_csv_rates, out_csv_rates_details
 
     # Save cumulative max. distance results
     cum_distances.to_csv(out_csv_rates_details, index=False)
-    print(f"[{dt.now().strftime('%H:%M:%S')}] Raw data saved to '{out_csv_rates_details}'.")
+    print(f"[{dt.now().strftime('%H:%M:%S')}] Cumulative maximum distances saved to '{out_csv_rates_details}'.")
 
     # Save regression results
     exp_rates.to_csv(out_csv_rates, index=False)

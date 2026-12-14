@@ -8,20 +8,23 @@ data-driven, spatio-temporal approach. Using observation data and a landscape mo
 
 1. **sequential least-cost modelling** is applied in annual time steps to reconstruct the spread as least-cost paths, 
 2. **distinct populations** are delineated by excluding paths with high accumulated cost, and 
-3. **expansion rates** are calculated for all delineated populations using the distance regression method.
+3. **expansion rates** are calculated for all delineated populations using a distance regression method.
 
-This repository is published as part of:
+Version 1.1.0 of this repository is published as part of:
 
 > Rohrbach, C., Wallentin, G., Bila Dubaić, J., & Lanner, J. (2025).
 > Leveraging sequential least-cost modelling to uncover multiple introductions:
 > a case study of an invasive wild bee species. *Landscape Ecology*, 40(8). 
 > [https://doi.org/10.1007/s10980-025-02188-9](https://doi.org/10.1007/s10980-025-02188-9)
 
-Version 1.1.0 of this repository is the code used in the paper. Methodological changes after version 1.1.0 are:
+Version 1.1.1 contains the following methodological changes:
 
-- **Bugfix** affecting expansion rates: The code regressed every observation with a running maximum whose value
-  depended on the order of the rows within a year, so results changed with the file order and the pandas version.
-  Now one cumulative maximum per year is regressed, as the methods describe.
+- **Bugfix** affecting expansion rates: The expansion rate follows the concept of Hui & Richardson
+  (2017): the distance of the advancing front to the introduction point (first observation), regressed against time.
+  The code regressed the running maximum distance of every single observation instead, so years with many
+  observations weighed more, and the values depended on the order of the rows within a year.
+  Now one value per year is regressed as intended: the farthest distance reached up to and including that year.
+  This changes the rates over the whole observation period; the phase-wise rates in the paper are not affected.
 - **Bugfix** affecting the sensitivity analysis: The code used "median ≥ definition", but the actual population
   delineation applies "median > definition", as the methods describe. Now `>` applies everywhere.
   This changes the results of 1.6 % of the steps of the sensitivity analysis.

@@ -52,7 +52,7 @@ acc_cost_test_steps = np.arange(9, 10, 0.01)  # example for acc. cost values: np
 acc_cost_steps_are_absolute = True
 
 # ROBUST POPULATION DEFINITION RANGE to be tested.
-# This definition is expressed as the minimum median observation count per year.
+# A population is robust if its median observation count per year is above this value (median > definition).
 # The average expansion rate will be calculated across robust populations.
 # If not specified, the following test step range will be used: np.arange(5, 16, 1)
 robust_test_steps = np.arange(5, 16, 1)
