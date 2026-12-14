@@ -17,6 +17,15 @@ This repository is published as part of:
 > a case study of an invasive wild bee species. *Landscape Ecology*, 40(8). 
 > [https://doi.org/10.1007/s10980-025-02188-9](https://doi.org/10.1007/s10980-025-02188-9)
 
+Version 1.1.0 of this repository is the code used in the paper. Methodological changes after version 1.1.0 are:
+
+- **Bugfix** affecting expansion rates: The code regressed every observation with a running maximum whose value
+  depended on the order of the rows within a year, so results changed with the file order and the pandas version.
+  Now one cumulative maximum per year is regressed, as the methods describe.
+- **Bugfix** affecting the sensitivity analysis: The code used "median ≥ definition", but the actual population
+  delineation applies "median > definition", as the methods describe. Now `>` applies everywhere.
+  This changes the results of 1.6 % of the steps of the sensitivity analysis.
+
 ## Project structure
 
 To analyze your data, you may use the provided [Jupyter notebook](notebooks/bioinvasionanalysis_demo.ipynb)
