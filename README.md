@@ -124,10 +124,6 @@ into that folder.
 changed; each result folder contains a `manifest.json` stating the settings, input files and code version it was
 made with.
 
-## Ideas for future versions
-
-- Accumulated cost threshold: A path can connect observations several years apart. To run sensitivity analysis and identify a suitable accumulated cost threshold, the accumulated cost of paths should be normalised with the time they span.
-
 ## License
 
 MIT, see [LICENSE](LICENSE).
