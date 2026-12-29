@@ -17,17 +17,21 @@ Version 1.1.0 of this repository is published as part of:
 > a case study of an invasive wild bee species. *Landscape Ecology*, 40(8). 
 > [https://doi.org/10.1007/s10980-025-02188-9](https://doi.org/10.1007/s10980-025-02188-9)
 
-Version 1.1.1 contains the following methodological changes:
+Version 1.1.1 contains the following changes:
 
 - **Bugfix** affecting expansion rates: The expansion rate follows the concept of Hui & Richardson
   (2017): the distance of the advancing front to the introduction point (first observation), regressed against time.
   The code regressed the running maximum distance of every single observation instead, so years with many
   observations weighed more, and the values depended on the order of the rows within a year.
   Now one value per year is regressed as intended: the farthest distance reached up to and including that year.
-  This changes the rates over the whole observation period; the phase-wise rates in the paper are not affected.
+  This changes the rates over the whole observation period by -12 % to +24 % for the robust populations in the paper
+  (mean: 40.6 to 44.8 km/year); the phase-wise rates in the paper are not affected.
 - **Bugfix** affecting the sensitivity analysis: The code used "median ≥ definition", but the actual population
   delineation applies "median > definition", as the methods describe. Now `>` applies everywhere.
   This changes the results of 1.6 % of the steps of the sensitivity analysis.
+- **Bugfix** affecting the installation: The analysis stopped with an error (`KeyError: ['index_right']`) under pandas 3.
+  This is fixed, and `requirements.txt` now states the exact package versions the code was tested with.
+  The results are not affected.
 
 ## Project structure
 
@@ -64,6 +68,8 @@ and a very basic [cost surface](data/cost_surface_gtopo30_esri102031_5km_exp_res
     ```
 
 2. **Create a virtual environment**  
+    You need Python 3.12 or newer (tested with Python 3.14).
+
     On Windows:
     ```bash
     cd c:\path\to\myenvs  # path where you want to create the environment
