@@ -10,14 +10,26 @@ The method was published in:
 > a case study of an invasive wild bee species. *Landscape Ecology*, 40(8).
 > [https://doi.org/10.1007/s10980-025-02188-9](https://doi.org/10.1007/s10980-025-02188-9)
 
-Please cite the paper if you use this tool. Version 1.1.0 of this repository is the code used in the paper. Methodological changes after version 1.1.0 are:
+Please cite the paper if you use this tool. Version 1.1.0 of this repository is the code used in the paper.
+Version 1.1.1 contains the following changes:
 
-- **Bugfix** affecting expansion rates: The code regressed every observation with a running maximum whose value
-  depended on the order of the rows within a year, so results changed with the file order and the pandas version.
-  Now one cumulative maximum per year is regressed, as the methods describe.
+- **Bugfix** affecting expansion rates: The expansion rate follows the concept of Hui & Richardson
+  (2017): the distance of the advancing front to the introduction point (first observation), regressed against time.
+  The code regressed the running maximum distance of every single observation instead, so years with many
+  observations weighed more, and the values depended on the order of the rows within a year.
+  Now one value per year is regressed as the methods describe: the farthest distance reached up to and including that year.
+  This changes the rates over the whole observation period by -12 % to +24 % for the robust populations in the paper
+  (mean: 40.6 to 44.8 km/year); the phase-wise rates in the paper are not affected.
 - **Bugfix** affecting the sensitivity analysis: The code used "median ≥ definition", but the actual population
   delineation applies "median > definition", as the methods describe. Now `>` applies everywhere.
   This changes the results of 1.6 % of the steps of the sensitivity analysis.
+- **Bugfix** affecting the assignment of observations to populations: Observations are now assigned only if a path starts
+  or ends in the same cost surface cell, as the methods describe. Before, an observation without a path in its own cell
+  could be assigned through a neighboring cell, even if it was located on a NoData cell or its path had been removed by
+  the threshold. In the data of the paper, this affects 1 of 2245 observations and no expansion rate.
+- **Bugfix** affecting the installation: The analysis stopped with an error (`KeyError: ['index_right']`) under pandas 3.
+  This is fixed, and `requirements.txt` now states the exact package versions the code was tested with.
+  The results are not affected.
 
 **Try the latest version in the browser, without installing anything:** https://huggingface.co/spaces/thunwal/bioinvasionanalysis
 (the first visit after a quiet period takes about half a minute to start).
@@ -80,7 +92,7 @@ paper used an inverted species distribution model).
 
 ## Running it on your computer
 
-You need Python 3.11 or newer.
+You need Python 3.12 or newer.
 
 ```bash
 git clone https://github.com/thunwal/bioinvasionanalysis.git

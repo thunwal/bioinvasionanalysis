@@ -1,4 +1,4 @@
 # Everything for development: the app's requirements plus tests and the demo notebook
 -r requirements.txt
-notebook
-pytest
+notebook==7.6.5
+pytest==9.2.0
