@@ -4,8 +4,8 @@
 
 ```
  cli.py  ─┐                                      (front ends: read user input, show results)
- webapp/ ─┼──>  bioinvasion/pipeline.py          (files, folders, manifests: the only module that reads/writes)
- notebook ┘          │
+ webapp/ ─┴──>  bioinvasion/pipeline.py          (files, folders, manifests: the only module that reads/writes)
+                     │
                      ├──> bioinvasion/sources/   (stage 1: CSV, GPKG, iNaturalist → standard presence schema)
                      ├──> bioinvasion/core/      (the science: GeoDataFrames in, GeoDataFrames out, no files)
                      └──> bioinvasion/report/    (figures, tables, suggestions and checks)
@@ -13,7 +13,7 @@
 
 - **core/** contains the methods of the paper. Each function takes data (GeoDataFrames, an open raster) and returns
   data. It never decides file names and never writes files, so it can be called from anywhere: the CLI, the web app,
-  a notebook, a test.
+  a Python console, a test.
 - **pipeline.py** knows the project folder layout. For each stage it reads the inputs, calls the core functions,
   writes the outputs and a `manifest.json`, and skips the stage if the manifest shows nothing has changed.
 - **cli.py** and **webapp/** only translate between people and `pipeline`. If something is computed differently in
@@ -29,7 +29,7 @@ separate processes that write their state to `<job>/tasks/<task>.json`. The page
 a task runs and every 5 seconds otherwise (`poll_tasks` in `app.py`), so a task survives a page reload, and a lost
 request (the Hugging Face proxy sometimes answers one with 502) is simply repeated by the next one. The zip file is
 downloaded with a plain link (`/download/<job>`). Computations are limited to two at a time on the server.
-Callbacks are plain functions: to debug one, call the pipeline function it uses in a notebook with the job folder
+Callbacks are plain functions: to debug one, call the pipeline function it uses in a Python console with the job folder
 (`webapp_jobs/<id>`) as project folder. `tests/e2e_webapp.py` clicks through the whole app in a headless browser.
 
 ## Where do I change what?
@@ -55,14 +55,14 @@ functions rely on these names, so there are no "year_field" settings anywhere.
 
 ## Debugging
 
-**A core function, in a notebook or console**: load the inputs of a finished stage and call the function directly.
+**A core function, in a Python console**: load the inputs of a finished stage and call the function directly.
 
 ```python
 from bioinvasion.pipeline import load_paths
 from bioinvasion.core.populations import delineate
 from bioinvasion.core.expansionrate import expansion_rate
 
-run = load_paths("notebooks/demo_project/paths__terrain5km__2008-2026")   # after running the demo notebook
+run = load_paths("/path/to/project/paths__terrain5km__2008-2026")   # a paths folder of your project
 paths_grouped, points_grouped, share = delineate(run["paths"], run["points"], 56.6, run["transform"])
 cumulative_distances, rates = expansion_rate(points_grouped)
 ```
@@ -73,8 +73,8 @@ cumulative_distances, rates = expansion_rate(points_grouped)
 {
   "version": "0.2.0",
   "configurations": [
-    {"name": "cli: report demo", "type": "debugpy", "request": "launch", "program": "${workspaceFolder}/cli.py",
-     "args": ["report", "notebooks/demo_project", "--threshold", "56.6"], "console": "integratedTerminal"},
+    {"name": "cli: report", "type": "debugpy", "request": "launch", "program": "${workspaceFolder}/cli.py",
+     "args": ["report", "/path/to/project", "--threshold", "56.6"], "console": "integratedTerminal"},
     {"name": "tests", "type": "debugpy", "request": "launch", "module": "pytest", "args": ["-x"],
      "console": "integratedTerminal"}
   ]

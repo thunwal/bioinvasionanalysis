@@ -111,11 +111,6 @@ python -m webapp                               # then open http://127.0.0.1:8050
 An overview page and five steps: cost surface, observation data, least-cost modelling, populations and expansion
 rates, export (one zip file with all results).
 
-### Demo notebook
-
-[notebooks/bioinvasionanalysis_demo.ipynb](notebooks/bioinvasionanalysis_demo.ipynb) downloads observations of
-*Megachile sculpturalis* from iNaturalist and runs the whole analysis on the demo cost surface (`jupyter notebook`).
-
 ### Command line
 
 An analysis is a **project folder** with a `project.toml` file that holds all settings; all results are written

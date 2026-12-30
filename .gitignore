@@ -23,7 +23,7 @@ venv/
 data/*
 !data/cost_surface_gtopo30_esri102031_5km_exp_base1_k9.tif
 
-# Project folder created by the demo notebook
+# Results of the former demo notebook (removed 2026-12-30)
 notebooks/demo_project/
 
 # Web app session folders

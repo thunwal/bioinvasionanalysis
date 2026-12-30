@@ -140,3 +140,8 @@ with the published version (details and numbers in [tests/REFERENCE.md](tests/RE
 - Existing project folders are recomputed on the next run (`METHOD_VERSION` in `bioinvasion/pipeline.py`).
 - `requirements.txt` and `requirements-dev.txt` state exact package versions; Python 3.12 or newer is needed.
 - Results: **yes**, for single observations; no expansion rate of the paper changes.
+
+## Demo notebook removed
+- The web app (also locally: `python -m webapp`) and `cli.py` replace the demo notebook, so `notebook` is no longer in
+  `requirements-dev.txt`.
+- Results: no changes.
