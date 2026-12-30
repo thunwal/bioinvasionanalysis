@@ -23,24 +23,19 @@ Version 1.1.1 contains the following changes:
   (2017): the distance of the advancing front to the introduction point (first observation), regressed against time.
   The code regressed the running maximum distance of every single observation instead, so years with many
   observations weighed more, and the values depended on the order of the rows within a year.
-  Now one value per year is regressed as intended: the farthest distance reached up to and including that year.
+  Now one value per year is regressed as as the methods describe: the farthest distance reached up to and including that year.
   This changes the rates over the whole observation period by -12 % to +24 % for the robust populations in the paper
   (mean: 40.6 to 44.8 km/year); the phase-wise rates in the paper are not affected.
 - **Bugfix** affecting the sensitivity analysis: The code used "median ≥ definition", but the actual population
   delineation applies "median > definition", as the methods describe. Now `>` applies everywhere.
   This changes the results of 1.6 % of the steps of the sensitivity analysis.
-- **Bugfix** affecting the installation: The analysis stopped with an error (`KeyError: ['index_right']`) under pandas 3.
-  This is fixed, and `requirements.txt` now states the exact package versions the code was tested with.
-  The results are not affected.
-
-Changes after version 1.1.1:
-
 - **Bugfix** affecting the assignment of observations to populations: Observations are now assigned only if a path starts
   or ends in the same cost surface cell, as the methods describe. Before, an observation without a path in its own cell
   could be assigned through a neighboring cell, even if it was located on a NoData cell or its path had been removed by
   the threshold. In the data of the paper, this affects 1 of 2245 observations and no expansion rate.
-- The log now names each observation that cannot be reached by a path (and why) or is not assigned to a population.
-  These observations are still part of the output, without a `group_id`.
+- **Bugfix** affecting the installation: The analysis stopped with an error (`KeyError: ['index_right']`) under pandas 3.
+  This is fixed, and `requirements.txt` now states the exact package versions the code was tested with.
+  The results are not affected.
 
 ## Project structure
 
