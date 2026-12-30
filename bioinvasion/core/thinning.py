@@ -14,7 +14,8 @@ def filter_points(points, cost, start_year, end_year):
     """
     Projects the observations to the CRS of the cost surface and removes those the analysis cannot use.
     'cost' is an open rasterio dataset. Returns the remaining points and a list of (reason, number removed), which is
-    written to the run's manifest so that every removed observation is accounted for.
+    written to the run's manifest so that every removed observation is accounted for. Observations on NoData cells are
+    kept: they cannot be reached by a path, but must stay visible in the results as isolated observations.
     """
     removed = []
 
@@ -29,12 +30,6 @@ def filter_points(points, cost, start_year, end_year):
          f"outside the years {start_year}-{end_year}")
     points = points.to_crs(cost.crs)
     keep(points.geometry.within(box(*cost.bounds)).to_numpy(), "outside the cost surface")
-    # Least-cost paths can never reach NoData cells (e.g. sea)
-    values = np.array([v[0] for v in cost.sample(zip(points.geometry.x, points.geometry.y))], dtype=float)
-    on_data = ~np.isnan(values)
-    if cost.nodata is not None:
-        on_data &= values != cost.nodata
-    keep(on_data, "on a NoData cell of the cost surface")
     return points, removed
 
 

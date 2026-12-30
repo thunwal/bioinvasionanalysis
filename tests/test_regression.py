@@ -63,7 +63,7 @@ def run_pipeline(out_dir, sensitivity=False):
     result["cumulative_distances"] = pd.read_csv(os.path.join(folder, "cumulative_distances.csv"))
     if sensitivity:
         run = pipeline.load_paths(paths_dir)
-        result["sensitivity"] = sensitivity_test(run["paths"], run["points"], run["cell_size"], SENSITIVITY_THRESHOLDS, ROBUST_STEPS)
+        result["sensitivity"] = sensitivity_test(run["paths"], run["points"], run["transform"], SENSITIVITY_THRESHOLDS, ROBUST_STEPS)
     return result
 # ---------------------------------------------------------------------------------------------------------------------
 
@@ -92,16 +92,10 @@ def new(tmp_path_factory):
     return run_pipeline(str(tmp_path_factory.mktemp("run")))
 
 
-# REFERENCE.md, difference 1: observations on NoData cells are removed (commit 3c3ef92)
-@pytest.mark.parametrize("layer, n_removed", [("points", 6), ("points_thinned", 5)])
-def test_points_only_nodata_removed(new, layer, n_removed):
-    old = ref(layer)
-    new_keys = set(keys(new[layer]))
-    removed = old[[k not in new_keys for k in keys(old)]]
-    assert len(new[layer]) == len(old) - n_removed
-    assert len(removed) == n_removed
-    assert on_nodata(removed).all()
-    assert not on_nodata(new[layer]).any()
+@pytest.mark.parametrize("layer", ["points", "points_thinned"])
+def test_points_identical(new, layer):
+    """No observation is dropped, also not on NoData cells."""
+    assert keys(new[layer]) == keys(ref(layer))
 
 
 @pytest.mark.parametrize("layer", ["paths", "paths_grouped"])
@@ -114,11 +108,14 @@ def test_paths_identical(new, layer):
         assert (cur["group_id"].astype(str).values == old["group_id"].astype(str).values).all()
 
 
-def test_points_grouped_identical(new):
+def test_points_grouped(new):
+    """REFERENCE.md, difference 1: only one observation, on a NoData cell, changes: it is no longer assigned."""
     old, cur = ref("points_grouped"), new["points_grouped"]
-    old = old[[k in set(keys(cur)) for k in keys(old)]].reset_index(drop=True)
-    assert len(old) == len(cur)
-    assert (old["group_id"].fillna("").astype(str).values == cur["group_id"].fillna("").astype(str).values).all()
+    assert keys(old) == keys(cur)
+    changed = old["group_id"].fillna("").astype(str).values != cur["group_id"].fillna("").astype(str).values
+    assert changed.sum() == 1
+    assert on_nodata(cur[changed]).all() and cur[changed]["group_id"].isna().all()
+    assert on_nodata(cur).sum() == 6 and cur[on_nodata(cur)]["group_id"].isna().all()
 
 
 def test_cumulative_distances_identical(new):
@@ -131,16 +128,13 @@ def test_expansion_rates(new):
     REFERENCE.md, difference 2: expansion rates follow the paper's methods text, i.e. one value per year (the yearly
     cumulative maximum distance, = cumulative_distances.csv) is regressed against year. The expected values are
     computed here from the published cumulative distances, which do not depend on the row order.
-    REFERENCE.md, difference 1: France 2008 has one observation less (on a NoData cell).
+    REFERENCE.md, difference 1: France 2008 has one observation less.
     """
     old, cur = ref_csv("expansion_rates"), new["expansion_rates"].astype({"group_id": int})
     cols = ["group_id", "first_observed_in", "min_year", "max_year", "median_points_per_year"]
     pd.testing.assert_frame_equal(cur[cols], old[cols], check_dtype=False)
-    old_points = ref("points_grouped")
-    kept = old_points[[k in set(keys(new["points"])) for k in keys(old_points)]].dropna(subset=["group_id"])
-    expected_count = kept.groupby(kept["group_id"].astype(int)).size().reindex(old["group_id"]).values
-    assert (cur["point_count"].values == expected_count).all()
-    assert (old["point_count"].values - expected_count).sum() == 1  # the France 2008 observation on a NoData cell
+    difference = old.set_index("group_id")["point_count"] - cur.set_index("group_id")["point_count"]
+    assert difference[difference != 0].to_dict() == {1: 1}  # group 1 = France 2008
 
     expected = {}
     for gid, d in ref_csv("cumulative_distances").groupby("group_id"):

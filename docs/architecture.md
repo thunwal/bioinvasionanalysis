@@ -63,7 +63,7 @@ from bioinvasion.core.populations import delineate
 from bioinvasion.core.expansionrate import expansion_rate
 
 run = load_paths("notebooks/demo_project/paths__terrain5km__2008-2026")   # after running the demo notebook
-paths_grouped, points_grouped, share = delineate(run["paths"], run["points"], 56.6, run["cell_size"])
+paths_grouped, points_grouped, share = delineate(run["paths"], run["points"], 56.6, run["transform"])
 cumulative_distances, rates = expansion_rate(points_grouped)
 ```
 

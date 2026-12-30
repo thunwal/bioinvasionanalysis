@@ -1,10 +1,9 @@
-import math
 import numpy as np
 import pandas as pd
-import geopandas as gpd
+from rasterio.transform import rowcol
 from scipy.sparse import coo_matrix
 from scipy.sparse.csgraph import connected_components
-from shapely.geometry import MultiLineString, LineString, Point
+from shapely.geometry import MultiLineString, LineString
 
 
 def get_endpoints(geom):
@@ -43,27 +42,26 @@ def filter_paths(paths, threshold):
     return kept, len(kept) / len(paths) if len(paths) else float("nan")
 
 
-def group_points(points, paths_grouped, cell_size):
+def group_points(points, paths_grouped, transform):
     """
-    Assigns each observation the population of the nearest path endpoint within half a cell diagonal, i.e. of a path
-    starting or ending in (or, if there is none, next to) the observation's cell. Path endpoints are cell centres.
-    Observations without such an endpoint get no group_id (isolated).
+    Assigns each observation the population of the paths that start or end in the same cost surface cell. Observations
+    without such a path get no group_id (isolated). 'transform' is the affine transform of the cost surface.
     """
-    points = points.copy()
-    points["point_id"] = np.arange(len(points))
-    endpoints = [{"geometry": Point(p), "group_id": gid}
-                 for geom, gid in zip(paths_grouped.geometry, paths_grouped["group_id"]) for p in get_endpoints(geom)]
-    gdf_endpoints = gpd.GeoDataFrame(endpoints, columns=["geometry", "group_id"], crs=paths_grouped.crs)
-    gdf_endpoints["group_id"] = gdf_endpoints["group_id"].astype("string")
-    out = gpd.sjoin_nearest(points, gdf_endpoints[["geometry", "group_id"]], how="left",
-                            max_distance=math.sqrt(2) * cell_size / 2, distance_col="dist")
-    # Several endpoints in the same cell belong to the same population: keep one match per observation
-    out = out.drop_duplicates(subset=["point_id"], keep="first")
-    return out.drop(columns=["index_right", "point_id"])
+    # Paths with an endpoint in the same cell share this endpoint (the cell centre), so they always belong to the same
+    # population: one population per cell.
+    endpoints = [(x, y, gid) for geom, gid in zip(paths_grouped.geometry, paths_grouped["group_id"])
+                 for x, y in get_endpoints(geom)]
+    rows, cols = rowcol(transform, [e[0] for e in endpoints], [e[1] for e in endpoints])
+    group_by_cell = {(row, col): endpoint[2] for row, col, endpoint in zip(rows, cols, endpoints)}
+
+    out = points.copy()
+    rows, cols = rowcol(transform, out.geometry.x.to_numpy(), out.geometry.y.to_numpy())
+    out["group_id"] = pd.array([group_by_cell.get(cell) for cell in zip(rows, cols)], dtype="string")
+    return out
 
 
-def delineate(paths, points, threshold, cell_size):
+def delineate(paths, points, threshold, transform):
     """Population delineation: threshold the paths, group them, and assign the observations to the groups."""
     kept, share = filter_paths(paths, threshold)
     paths_grouped = group_paths(kept)
-    return paths_grouped, group_points(points, paths_grouped, cell_size), share
+    return paths_grouped, group_points(points, paths_grouped, transform), share

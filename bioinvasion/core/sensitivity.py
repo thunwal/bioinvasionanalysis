@@ -6,7 +6,7 @@ from bioinvasion.core.populations import delineate
 from bioinvasion.core.robust import is_robust
 
 
-def sensitivity_test(paths, points, cell_size, thresholds, robust_definitions, progress=None):
+def sensitivity_test(paths, points, transform, thresholds, robust_definitions, progress=None):
     """
     Sensitivity analysis: delineates the populations for every accumulated cost threshold and reports, for every
     robust population definition, the number of (robust) populations and the min/max/average expansion rate of the
@@ -14,7 +14,7 @@ def sensitivity_test(paths, points, cell_size, thresholds, robust_definitions, p
     """
     results = []
     for i, threshold in enumerate(thresholds):
-        paths_grouped, points_grouped, quantile = delineate(paths, points, threshold, cell_size)
+        paths_grouped, points_grouped, quantile = delineate(paths, points, threshold, transform)
         rates = expansion_rate(points_grouped)[1] if len(paths_grouped) else None
         for definition in robust_definitions:
             row = {"quantile": quantile, "threshold": threshold, "definition_robust": definition,

@@ -25,15 +25,20 @@ import geopandas as gpd
 import numpy as np
 import pandas as pd
 import rasterio as rio
+from rasterio.transform import Affine
 
 from bioinvasion.core.expansionrate import expansion_rate
-from bioinvasion.core.leastcostpaths import least_cost_paths
+from bioinvasion.core.leastcostpaths import describe, least_cost_paths
 from bioinvasion.core.populations import delineate as delineate_core
 from bioinvasion.core.sensitivity import sensitivity_test as sensitivity_core
 from bioinvasion.core.thinning import filter_points, thin
 from bioinvasion.report import insights
 from bioinvasion.report.figures import Basemap, build_run_data, write_outputs
 from bioinvasion.sources.files import read_csv, read_gpkg
+
+# Part of the settings of the least-cost paths. Increase it when a change of bioinvasion/core changes results: existing
+# paths folders (with their sensitivity analyses and delineations) are then outdated and recomputed.
+METHOD_VERSION = 2
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -200,7 +205,8 @@ def compute_paths(cfg, log=log, progress=None, force=False):
     start, end = year_range(cfg, presence, log)
     folder = paths_folder(cfg, start, end)
     out, manifest = os.path.join(folder, "paths.gpkg"), os.path.join(folder, "manifest.json")
-    settings = {"start_year": start, "end_year": end, "cost_file": cfg.cost.file}
+    settings = {"start_year": start, "end_year": end, "cost_file": cfg.cost.file,
+                "method_version": METHOD_VERSION}
     inputs = {"presence": file_hash(presence_file), "cost": file_hash(cfg.path(cfg.cost.file))}
     if not force and up_to_date(manifest, settings, inputs, [out]):
         log(f"Paths: up to date ('{folder}').")
@@ -217,7 +223,7 @@ def compute_paths(cfg, log=log, progress=None, force=False):
         points_thinned = thin(points, cost)
         log(f"Paths: {len(points)} observations, {len(points_thinned)} after keeping the earliest per cell.")
         paths = least_cost_paths(points_thinned, cost, start, end, progress=progress, log=log)
-        cell_size = cost.res[0]
+        cell_size, transform = cost.res[0], cost.transform
     os.makedirs(folder)
     points.to_file(out, layer="points")
     points_thinned.to_file(out, layer="points_thinned")
@@ -225,6 +231,7 @@ def compute_paths(cfg, log=log, progress=None, force=False):
     write_manifest(manifest, "paths", settings, inputs, {
         "observations_in_presence": len(presence), "removed": removed, "observations": len(points),
         "observations_thinned": len(points_thinned), "paths": len(paths), "cell_size": cell_size,
+        "transform": list(transform)[:6],
         "max_accumulated_cost": float(paths["accumulated_cost"].max())})
     log(f"Paths: {len(paths)} least-cost paths saved to '{out}'.")
     return folder
@@ -234,7 +241,7 @@ def load_paths(folder):
     out = os.path.join(folder, "paths.gpkg")
     manifest = read_manifest(os.path.join(folder, "manifest.json"))
     return {"points": gpd.read_file(out, layer="points"), "points_thinned": gpd.read_file(out, layer="points_thinned"),
-            "paths": gpd.read_file(out, layer="paths"), "cell_size": manifest["results"]["cell_size"],
+            "paths": gpd.read_file(out, layer="paths"), "transform": Affine(*manifest["results"]["transform"]),
             "manifest": manifest}
 
 
@@ -251,7 +258,7 @@ def _run_sensitivity(folder, name, thresholds, robust_definitions, extra, log, p
     run = load_paths(folder)
     log(f"Sensitivity analysis: {len(thresholds)} thresholds from {thresholds[0]:g} to {thresholds[-1]:g}, robust population definitions "
         f"{robust_definitions[0]:g} to {robust_definitions[-1]:g}...")
-    result = sensitivity_core(run["paths"], run["points"], run["cell_size"], thresholds, robust_definitions, progress)
+    result = sensitivity_core(run["paths"], run["points"], run["transform"], thresholds, robust_definitions, progress)
     result.to_csv(out, index=False)
     write_manifest(manifest, "sensitivity", settings, inputs)
     log(f"Sensitivity analysis: saved to '{out}'.")
@@ -324,7 +331,7 @@ def delineate(cfg, threshold=None, robust_definition=None, log=log):
     robust_definition = cfg.delineation.robust_definition if robust_definition is None else robust_definition
     paths_dir = compute_paths(cfg, log)
     run = load_paths(paths_dir)
-    paths_grouped, points_grouped, quantile = delineate_core(run["paths"], run["points"], threshold, run["cell_size"])
+    paths_grouped, points_grouped, quantile = delineate_core(run["paths"], run["points"], threshold, run["transform"])
     cumulative_distances, rates = expansion_rate(points_grouped)
     folder = delineation_folder(paths_dir, threshold, robust_definition)
     os.makedirs(folder, exist_ok=True)
@@ -340,6 +347,11 @@ def delineate(cfg, threshold=None, robust_definition=None, log=log):
                    {"paths": file_hash(os.path.join(paths_dir, "paths.gpkg"))},
                    {"threshold_quantile": quantile, "paths_kept": len(paths_grouped), "populations": len(rates),
                     "isolated_observations": int(points_grouped["group_id"].isna().sum())})
+    isolated = points_grouped[points_grouped["group_id"].isna()]
+    if len(isolated):  # one message for all, because the web app rewrites its status file with every message
+        log("\n".join([f"INFO: {len(isolated)} of {len(points_grouped)} observations are not assigned to a population "
+                       "(no path starts or ends in their cell):"]
+                      + [f"  {describe(o.location, o.year, o.geometry)}" for o in isolated.itertuples()]))
     log(f"Delineation: threshold {threshold:g} (Q{quantile:.3f}) keeps {len(paths_grouped)} of {len(run['paths'])} "
         f"paths; {len(rates)} populations. Saved to '{folder}'.")
     return folder

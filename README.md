@@ -37,14 +37,14 @@ Version 1.1.1 contains the following changes:
 ## How it works
 
 1. **Observations** are read and checked: one point per observation, with the year it was made.
-2. **Least-cost paths**: observations on cells that cannot be crossed (NoData, e.g. sea) are removed, and only the
-   earliest observation per cost surface cell is kept. Year by year, each observation is connected to the nearest
+2. **Least-cost paths**: only the earliest observation per cost surface cell is kept. Year by year, each observation is connected to the nearest
    observation of an earlier year by the path of least accumulated cost through the cost surface.
 3. **Sensitivity analysis**: populations are delineated for many accumulated cost thresholds (first an overview over all
    thresholds, then, over a range you choose, a high-resolution run), and the resulting expansion rates are compared.
 4. **Populations**: you choose the threshold. Paths with an accumulated cost at or above it are removed, as such
    connections are unlikely to result from spread through the landscape. Observations still connected by paths form
-   one population. A population is **robust** if the median number of observations per year (years without
+   one population. Observations without a remaining path in their cell are isolated, e.g. on NoData cells (sea), which
+   no path can reach; they stay in the results without a population, and the log names them. A population is **robust** if the median number of observations per year (years without
    observations count as 0) is above a set value (default 10); expansion rates are interpreted for robust
    populations only.
 5. **Expansion rates** (distance regression): for each population and year, the greatest distance from the

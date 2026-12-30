@@ -131,3 +131,12 @@ with the published version (details and numbers in [tests/REFERENCE.md](tests/RE
   choosing another threshold removes the export link.
 - Results: no changes.
 
+
+## Merge of version 1.1.1 from `main`
+- Observations are assigned to populations by cost surface cell, as in the paper, no longer by the nearest path
+  endpoint, which could be in a neighbouring cell (REFERENCE.md, difference 1).
+- The NoData filter is removed: observations on NoData cells are kept as isolated observations. The log names every
+  observation that no path can reach, with the reason, and every observation without a population.
+- Existing project folders are recomputed on the next run (`METHOD_VERSION` in `bioinvasion/pipeline.py`).
+- `requirements.txt` and `requirements-dev.txt` state exact package versions; Python 3.12 or newer is needed.
+- Results: **yes**, for single observations; no expansion rate of the paper changes.

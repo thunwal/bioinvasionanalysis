@@ -21,6 +21,7 @@ python -m pytest -m slow      # additionally the full sensitivity analysis of th
   the results published with the paper. The reference data are not in this repository; they are read from
   `BIOINVASION_REFERENCE_DIR` (default `../manuscript/data`). Without them, the regression tests are skipped.
 - `tests/test_cli.py` runs invented observations (`tests/synthetic.py`) through `cli.py` from import to export.
+- `tests/test_assignment.py` checks the assignment of observations to populations, incl. NoData cells.
 - `tests/test_import.py` checks the input rules, `tests/test_webapp_jobs.py` the session folders of the web app.
 - If a result changes on purpose: change the test in the same commit and add a section to `tests/REFERENCE.md`.
 
@@ -42,5 +43,5 @@ python tests/e2e_webapp.py . /tmp/e2e                               # terminal 2
 - `data/` is ignored by git except the demo cost surface; keep private data and run outputs there or anywhere else.
 - Personal scripts (animation, data preparation) live in a separate repository, `bioinvasion-personal`, which uses
   this package.
-- Open scientific question: observations are assigned to the nearest path endpoint within half a cell diagonal,
-  which can be a neighbouring cell, whereas the paper says "same cell". Not decided yet.
+- If a change of `bioinvasion/core` changes results, increase `METHOD_VERSION` in `bioinvasion/pipeline.py`: existing
+  project folders are then recomputed instead of being reported as up to date.

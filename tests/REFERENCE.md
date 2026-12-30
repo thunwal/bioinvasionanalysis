@@ -28,13 +28,21 @@ Settings of the published run, reconstructed from the paper and confirmed by the
 
 ## Intended differences to the published outputs
 
-### 1. Observations on NoData cells are removed (commit 3c3ef92, 2026-11-23)
-Least-cost paths can never reach a NoData cell (e.g. sea), so such observations are now removed during import.
-- 6 observations are removed: Ukraine 2022 and 2023, Italy 2019 and 2023, Spain 2021 and 2024.
-- 5 thinned points are removed.
-- Paths and groups are unchanged.
-- One removed observation (Spain 2024) had been assigned to the France 2008 population, so its point count drops
-  from 1000 to 999. All other observations keep their group.
+### 1. Observations are assigned to populations by cell (v1.1.1, 2026-12-30)
+**Paper:** "the observation records were assigned to a population based on any path starting or ending in the *same cost
+surface cell*".
+
+**Old code:** assigned the nearest path endpoint within half a cell diagonal. If no path started or ended in the cell of an
+observation, this could be an endpoint in a neighbouring cell, even if the observation was on a NoData cell or its own
+path had been removed by the threshold.
+
+**New code:** compares row and column of the cells.
+
+- One observation changes (Spain 2024, on a NoData cell): it was assigned to the France 2008 population and is now
+  isolated. The point count of France 2008 drops from 1000 to 999; no expansion rate changes.
+- Observations on NoData cells (6) are kept as isolated observations. From 2026-11-23 to 2026-12-30, this branch
+  removed them on import; that filter was dropped, because data issues should stay visible.
+- Observations, thinned points, paths and grouped paths are identical to the published ones.
 
 ### 2. Expansion rates follow the methods text (one value per year)
 **Paper:** "Using the distances, calculate the cumulative maximum *for each year* … the limited number of data points
@@ -56,10 +64,10 @@ Effect on the robust populations of the published run (threshold 4.4, median > 1
 
 | Population | published (per observation) | new (one value per year) |
 |---|---|---|
-| Italy 2009 | 58.6 km/yr, R² 0.78 | 67.2 km/yr, R² 0.95 |
+| Italy 2009 | 58.6 km/yr, R² 0.78 | 67.2 km/yr, R² 0.94 |
 | France 2008 | 52.4 km/yr, R² 0.85 | 65.1 km/yr, R² 0.93 |
 | Austria 2017 | 13.3 km/yr, R² 0.83 | 11.7 km/yr, R² 0.92 |
-| Serbia 2017 | 38.3 km/yr, R² 0.68 | 35.4 km/yr, R² 0.90 |
+| Serbia 2017 | 38.3 km/yr, R² 0.68 | 35.4 km/yr, R² 0.89 |
 
 The phase regressions of the paper (breakpoints, done in R on `cumulative_distances.csv`) already used one value per
 year and are not affected.
@@ -81,3 +89,4 @@ test checks it against the published sensitivity analysis.
 
 Measured on the published sensitivity analysis (74712 rows = 6792 thresholds × 11 robust population definitions): with `>` instead of `>=`,
 the number of robust populations differs in 1171 rows (1.6 %), for robust population definitions 5–14.
+Together with the assignment by cell (difference 1), it is 1191 rows (still 1.6 %).
