@@ -33,6 +33,15 @@ Version 1.1.1 contains the following changes:
   This is fixed, and `requirements.txt` now states the exact package versions the code was tested with.
   The results are not affected.
 
+Changes after version 1.1.1:
+
+- **Bugfix** affecting the assignment of observations to populations: Observations are now assigned only if a path starts
+  or ends in the same cost surface cell, as the methods describe. Before, an observation without a path in its own cell
+  could be assigned through a neighboring cell, even if it was located on a NoData cell or its path had been removed by
+  the threshold. In the data of the paper, this affects 1 of 2245 observations and no expansion rate.
+- The log now names each observation that cannot be reached by a path (and why) or is not assigned to a population.
+  These observations are still part of the output, without a `group_id`.
+
 ## Project structure
 
 To analyze your data, you may use the provided [Jupyter notebook](notebooks/bioinvasionanalysis_demo.ipynb)

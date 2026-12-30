@@ -7,7 +7,7 @@ from src.expansionrate import expansion_rate
 from src.robust import is_robust
 
 
-def sensitivity_analysis(in_gpkg, in_points, in_paths, out_csv_outlier_test, cell_size, year_field, location_field, acc_cost_test_steps, acc_cost_steps_are_absolute, robust_test_steps):
+def sensitivity_analysis(in_gpkg, in_points, in_paths, out_csv_outlier_test, transform, year_field, location_field, acc_cost_test_steps, acc_cost_steps_are_absolute, robust_test_steps):
     """
     Runs a sensitivity analysis over a range of thresholds (quantiles) to determine the impact on the number of resulting populations.
     """
@@ -59,8 +59,8 @@ def sensitivity_analysis(in_gpkg, in_points, in_paths, out_csv_outlier_test, cel
             # Group paths and assign population IDs based on connectivity
             grouped_paths = group_paths(gdf_paths_copy)
 
-            # Group points and assign population IDs based on nearness to grouped paths
-            grouped_points = group_points(gdf_points_copy, grouped_paths, cell_size)
+            # Group points and assign population IDs based on the grouped paths in the same cell
+            grouped_points = group_points(gdf_points_copy, grouped_paths, transform)
 
             # Calculate expansion rates and stats for populations
             _, exp_rates = expansion_rate(grouped_points, year_field, location_field)

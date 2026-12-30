@@ -46,9 +46,10 @@ def run_analysis_pipeline():
 
     print(f"[{dt.now().strftime('%H:%M:%S')}] Loading cost raster from '{os.path.join(workdir_path, cost_name)}'...")
     with rio.open(os.path.join(workdir_path, cost_name)) as in_cost:
-        presence_thinned, cell_size = thin(in_gpkg, in_lyr_points, in_cost, out_gpkg, out_lyr_points,
-                                           out_lyr_points_thinned, year_field, start_year, end_year, location_field)
-        paths(out_gpkg, out_lyr_paths, presence_thinned, in_cost, year_field, start_year, end_year)
+        presence_thinned = thin(in_gpkg, in_lyr_points, in_cost, out_gpkg, out_lyr_points,
+                                out_lyr_points_thinned, year_field, start_year, end_year, location_field)
+        paths(out_gpkg, out_lyr_paths, presence_thinned, in_cost, year_field, start_year, end_year, location_field)
+        transform = in_cost.transform
 
     outlier_quantile, outlier_fence, default_test_steps = statistics(out_gpkg, out_lyr_paths)
 
@@ -57,13 +58,14 @@ def run_analysis_pipeline():
         threshold_is_absolute = False
 
     group_paths_save(out_gpkg, out_lyr_paths, out_lyr_paths_grouped, threshold, threshold_is_absolute)
-    group_points_save(out_gpkg, out_lyr_points, out_lyr_paths_grouped, out_lyr_points_grouped, cell_size)
+    group_points_save(out_gpkg, out_lyr_points, out_lyr_paths_grouped, out_lyr_points_grouped, transform,
+                      year_field, location_field)
     expansion_rate_save(out_gpkg, out_lyr_points_grouped, out_csv_rates, out_csv_cumdist, year_field, location_field)
 
-    return cell_size, default_test_steps
+    return transform, default_test_steps
 
 
-def run_sensitivity_test(cell_size, default_test_steps):
+def run_sensitivity_test(transform, default_test_steps):
     """Run the sensitivity analysis"""
     # Use global variables for step values
     global acc_cost_test_steps, acc_cost_steps_are_absolute, robust_test_steps
@@ -82,7 +84,7 @@ def run_sensitivity_test(cell_size, default_test_steps):
         out_lyr_points,
         out_lyr_paths,
         out_csv_sensitivity_test,
-        cell_size,
+        transform,
         year_field,
         location_field,
         acc_cost_test_steps,
@@ -96,21 +98,21 @@ if __name__ == "__main__":
     print(f"[{dt.now().strftime('%H:%M:%S')}] Running in '{mode}' mode")
 
     if mode in ["analysis", "all"]:
-        cell_size, default_test_steps = run_analysis_pipeline()
+        transform, default_test_steps = run_analysis_pipeline()
 
         if mode == "all":
-            run_sensitivity_test(cell_size, default_test_steps)
+            run_sensitivity_test(transform, default_test_steps)
 
     elif mode == "test":
         # For test mode, ensure the required files exist
         try:
             with rio.open(os.path.join(workdir_path, cost_name)) as in_cost:
-                cell_size = in_cost.res[0]  # Get cell size from raster
+                transform = in_cost.transform  # Get cell positions from raster
 
             # Get default test steps from existing paths
             _, _, default_test_steps = statistics(out_gpkg, out_lyr_paths)
 
-            run_sensitivity_test(cell_size, default_test_steps)
+            run_sensitivity_test(transform, default_test_steps)
         except Exception as e:
             print(f"[{dt.now().strftime('%H:%M:%S')}] ERROR: {e}")
             print(f"[{dt.now().strftime('%H:%M:%S')}] Did you forget to run in 'analysis' mode to generate least-cost paths?")

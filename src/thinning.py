@@ -78,4 +78,4 @@ def thin(in_gpkg, in_points, in_cost, out_gpkg, out_points, out_points_thinned, 
     thinned.to_file(out_gpkg, layer=out_points_thinned)
     print(f"[{dt.now().strftime('%H:%M:%S')}] Thinned imported presence data saved to '{out_gpkg}', layer '{out_points_thinned}'.")
 
-    return thinned, cell_size
+    return thinned

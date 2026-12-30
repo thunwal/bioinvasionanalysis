@@ -2,8 +2,8 @@ from datetime import datetime as dt
 import numpy as np
 import pandas as pd
 import geopandas as gpd
-from shapely.geometry import MultiLineString, LineString, Point
-import math
+from rasterio.transform import rowcol
+from shapely.geometry import MultiLineString, LineString
 
 
 def get_endpoints(geom):
@@ -122,41 +122,41 @@ def group_paths_save(in_out_gpkg, in_paths, out_paths, threshold, threshold_is_a
     return paths_filtered_grouped
 
 
-def group_points(in_points, in_paths, cell_size):
-
-    in_points['point_id'] = in_points.index
-    half_diagonal = (math.sqrt(2) * cell_size) / 2
-
-    # Extract endpoints of all paths and create a dataframe
+def group_points(in_points, in_paths, transform):
+    """
+    Assigns each observation to the population of the paths that start or end in the same cost surface cell.
+    Observations without such a path get no group_id. 'transform' is the affine transform of the cost surface.
+    """
     print(f"[{dt.now().strftime('%H:%M:%S')}] Assigning observations to the groups formed by least-cost paths...")
-    endpoints = []
 
-    for index, path in in_paths.iterrows():
-        points = get_endpoints(path.geometry)
-        for point in points:
-            # Append endpoint geometry and group_id to the list
-            endpoints.append({'geometry': Point(point), 'group_id': path.group_id})
+    # Look up the population by cell (row, column). Paths with an endpoint in the same cell share this endpoint
+    # (the cell center), so they always belong to the same population.
+    endpoints = [(x, y, group_id) for geom, group_id in zip(in_paths.geometry, in_paths['group_id'])
+                 for x, y in get_endpoints(geom)]
+    rows, cols = rowcol(transform, [e[0] for e in endpoints], [e[1] for e in endpoints])
+    group_by_cell = {(row, col): endpoint[2] for row, col, endpoint in zip(rows, cols, endpoints)}
 
-    gdf_endpoints = gpd.GeoDataFrame(endpoints, crs=in_paths.crs)
-    gdf_endpoints['group_id'] = gdf_endpoints['group_id'].astype('string')  # group_id becomes dtype object somehow. Set as string (must be nullable)
-
-    # Spatial join: assigns each point the group_id of the nearest endpoint
-    out_points = gpd.sjoin_nearest(in_points, gdf_endpoints[['geometry', 'group_id']], how='left', max_distance=half_diagonal, distance_col='dist')
-    # Drop duplicated points (duplication occurs when more than one path has an endpoint in the same cell)
-    out_points.drop_duplicates(subset=['point_id'], keep='first', inplace=True)
-    out_points.drop(columns=['index_right', 'point_id'], inplace=True)
+    out_points = in_points.copy()
+    rows, cols = rowcol(transform, out_points.geometry.x, out_points.geometry.y)
+    out_points['group_id'] = pd.array([group_by_cell.get(cell) for cell in zip(rows, cols)], dtype='string')
     return out_points
 
 
-def group_points_save(in_out_gpkg, in_points, in_paths, out_points, cell_size):
+def group_points_save(in_out_gpkg, in_points, in_paths, out_points, transform, year_field, location_field):
     """
-    Assigns presence points to populations using a spatial join (nearest).
-    Coordinate matching is not possible here because the path endpoints are centered on cost surface cells.
+    Reads observations and grouped paths from GeoPackage, assigns the observations to populations using group_points(),
+    logs every observation which could not be assigned, and writes the result to GeoPackage.
     """
     gdf_points = gpd.read_file(in_out_gpkg, layer=in_points)
     gdf_paths = gpd.read_file(in_out_gpkg, layer=in_paths)
 
-    gdf_points = group_points(gdf_points, gdf_paths, cell_size)
+    gdf_points = group_points(gdf_points, gdf_paths, transform)
+
+    # Log the observations without population. They are kept in the output, with an empty group_id.
+    unassigned = gdf_points[gdf_points['group_id'].isna()]
+    for year, location, point in zip(unassigned[year_field], unassigned[location_field], unassigned.geometry):
+        print(f"[{dt.now().strftime('%H:%M:%S')}] INFO: Observation not assigned to a population, no path starts or ends in its cell: {location}, {year} (x={point.x:.0f}, y={point.y:.0f}).")
+    print(f"[{dt.now().strftime('%H:%M:%S')}] {len(unassigned)} of {len(gdf_points)} observations were not assigned to a population.")
 
     # Save the selected and tagged paths to the GeoPackage which is specific to the script run
     gdf_points.to_file(in_out_gpkg, layer=out_points)

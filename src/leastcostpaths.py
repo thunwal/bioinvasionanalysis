@@ -6,7 +6,7 @@ from skimage.graph import MCP_Geometric
 from shapely.geometry import LineString, MultiLineString
 
 
-def paths(out_gpkg, out_paths, in_points, in_cost, year_field, start_year, end_year):
+def paths(out_gpkg, out_paths, in_points, in_cost, year_field, start_year, end_year, location_field):
     """
     Creates least-cost paths that connect each observation to the nearest earlier observation based on the least cost.
     """
@@ -14,8 +14,8 @@ def paths(out_gpkg, out_paths, in_points, in_cost, year_field, start_year, end_y
     features = []
     # Read the first band of the cost raster
     cost_array = in_cost.read(1, masked=True)
-    # Identify NoData cells
-    nodata_mask = np.ma.getmask(cost_array)
+    # Identify NoData cells (copy, because setting the cells to infinite below resets the mask)
+    nodata_mask = np.ma.getmaskarray(cost_array).copy()
     # Set NoData cells to infinite
     cost_array[nodata_mask] = np.inf
 
@@ -31,7 +31,8 @@ def paths(out_gpkg, out_paths, in_points, in_cost, year_field, start_year, end_y
             [(rio.transform.rowcol(in_cost.transform, known_point.x, known_point.y)) for known_point in known_points])
 
         # Select new points from current year
-        new_points = in_points[in_points[year_field] == year]['geometry']
+        new_observations = in_points[in_points[year_field] == year]
+        new_points = new_observations['geometry']
         new_coords = np.array(
             [(rio.transform.rowcol(in_cost.transform, new_point.x, new_point.y)) for new_point in new_points])
         new_coords_n = new_coords.shape[0]
@@ -68,7 +69,13 @@ def paths(out_gpkg, out_paths, in_points, in_cost, year_field, start_year, end_y
                 features.append(feature)
 
             except ValueError:
-                print(f"[{dt.now().strftime('%H:%M:%S')}] INFO: No path found for a point.")
+                # Name the observation and the reason
+                point = new_points.iloc[i]
+                if nodata_mask[new_coords[i, 0], new_coords[i, 1]]:
+                    reason = "located on a NoData cell"
+                else:
+                    reason = "separated from all earlier observations by NoData cells"
+                print(f"[{dt.now().strftime('%H:%M:%S')}] INFO: No path found, observation is {reason}: {new_observations[location_field].iloc[i]}, {year} (x={point.x:.0f}, y={point.y:.0f}).")
     
     # Create a GeoDataFrame from the list of features and set CRS
     result_gdf = gpd.GeoDataFrame.from_features(features)
